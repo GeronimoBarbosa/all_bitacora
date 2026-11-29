@@ -158,6 +158,17 @@ details summary{cursor:pointer;margin-top:14px;color:var(--ac)}
 .bk{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bk .mu{flex:1;min-width:180px}
 .tb{border-collapse:collapse;margin-top:8px;font-size:.9rem}.tb th{color:var(--mu);font-weight:400;text-align:left}.tb td,.tb th{padding:4px 12px 4px 0;white-space:nowrap}
 @media(max-width:420px){.tabs button{padding:8px 11px}.ib{width:56px}}
+.btn.sm{padding:4px 10px;font-size:.85em}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}.gh h3{margin:0}.gs{display:flex;align-items:center;gap:8px}.sgf{font-size:.85em;min-height:1em}
+.wkp{border:1px solid var(--bd);border-radius:6px;padding:8px;margin-top:8px}.wkr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}.wkd{width:34px;font-weight:600;text-transform:capitalize}.wkr input[type=time]{width:auto;flex:1;min-width:110px}.wkn{margin:4px 0 0;font-size:.85em}
+.wkl,.dmb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 10px;border:1px solid var(--bd);border-left:4px solid var(--oc,var(--ac));border-radius:6px;background:var(--bg)}
+.pwi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-left:4px solid var(--oc);padding-left:8px;margin-top:6px}.pwn{flex:1 1 100%;font-weight:600}.wh{margin:14px 0 4px}
+.sbt{flex:1;min-width:0}.sbt .bad,#sb2.bad{color:var(--bad)}#sbc{display:flex;gap:8px;align-items:center;justify-content:space-between}#sbc[hidden]{display:none}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}.mh span{text-align:center;font-size:.75em;color:var(--mu)}
+.mc{position:relative;min-height:52px;padding:3px 2px;border:1px solid var(--bd);border-radius:6px;background:var(--cd);color:var(--tx);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+.mc.o{opacity:.45}.mc.t{border-color:var(--ac);border-width:2px}.mc.s{background:var(--ef)}.dn{font-size:.8em;font-weight:600}
+.ml{display:block;width:90%;height:5px;border-radius:3px;background:var(--lc)}.ml.out{background:transparent;border:1px solid var(--lc)}.ml.nrm{opacity:.55}.mp{font-size:.65em;color:var(--mu)}
+.mband{height:4px;border-radius:2px;background:var(--ac);opacity:.4;width:90%}.msum{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body class="lock">
@@ -195,20 +206,14 @@ const qa=t=>esc(String(t==null?'':t)).replace(/"/g,'&quot;');
    Categorías: cole (colegio/proyectos) · comida · ejer (ejercicio) · desc (descanso) · otro
    Los bloques cuyo título contiene "Imprevisto" no cuentan en el % de cumplimiento.
    ===================================================================== */
-const _VAC=[ // vacaciones: la misma plantilla los 7 días
- ['Levantarme y alistarme','06:00',30,'otro'],
- ['Desayuno','06:30',30,'comida'],
- ['Estudio: precálculo','07:00',120,'cole'],
- ['Imprevistos','09:00',60,'otro'],
- ['Entrenamiento','10:00',120,'ejer'],
+const _VAC=[ // [título, inicio, minutos, categoría, banderas]  wake: mi hora de levantarme · rel: va pegado a ella · bed: se acuesta a la hora ideal · endBed: termina cuando empiezo a acostarme
+ ['Levantarme','06:00',15,'otro',{wake:1,rel:1}],
+ ['Alistarme','06:15',15,'otro',{rel:1}],
+ ['Desayuno','06:30',30,'comida',{rel:1}],
  ['Almuerzo','12:00',45,'comida'],
- ['Descanso','12:45',75,'desc'],
- ['Estudio / proyectos','14:00',120,'cole'],
- ['Imprevistos','16:00',60,'otro'],
- ['Tiempo libre','17:00',150,'desc'],
  ['Cena','19:30',30,'comida'],
- ['Aseo y cierre del día','20:00',45,'otro'],
- ['Acostarme','21:00',15,'desc']
+ ['Aseo y cierre del día','20:00',45,'otro',{endBed:1}],
+ ['Acostarme','21:00',15,'desc',{bed:1}]
 ];
 const HORARIOS={
  inicioDia:'06:00',  // el calendario empieza aquí
@@ -240,7 +245,7 @@ const SECNAME={close:'Cierre del día',plan:'Calendario',sleep:'Sueño',food:'Al
 
 const SECS=['sleep','food','lost','mood','diary','plan','cfg','med','wk','cy'];
 /* Metas editables: cfg_goals → {sleepH,medMin,lateMin,lowSleepH,lowSleepRun} (misma ruta users/{uid}/entries) */
-const GOALS_DEF={sleepH:9,medMin:20,lateMin:45,lowSleepH:8,lowSleepRun:3,bikeMin:60};
+const GOALS_DEF={sleepH:9,medMin:20,lateMin:45,lowSleepH:8,lowSleepRun:3,bikeMin:60,sbMin:120,blkMin:60};
 const goals=()=>{const g={...GOALS_DEF},c=db.cfg&&db.cfg.goals;if(c&&typeof c=='object')Object.keys(GOALS_DEF).forEach(k=>{const v=+c[k];if(c[k]!=null&&c[k]!==''&&isFinite(v)&&v>=0)g[k]=v});return g};
 const metaS=()=>{const v=goals().sleepH;return v>=7&&v<=12?v:9}; // meta de sueño actual (horas)
 const CFG={
@@ -306,14 +311,14 @@ const go=d=>{st.date=d;st.view='day';render()};
 
 function tab(k){st.sec=k;st.open=null;st.flash='';st.xsl=null;st.emoEdit=false;render()}
 function render(){
- let h='<div class="tabs">'+Object.keys(SECNAME).map(k=>`<button class="${k==st.sec?'on':''}" onclick="tab('${k}')">${SECNAME[k]}</button>`).join('')+'</div>';
+ let h=sbHTML()+'<div class="tabs">'+Object.keys(SECNAME).map(k=>`<button class="${k==st.sec?'on':''}" onclick="tab('${k}')">${SECNAME[k]}</button>`).join('')+'</div>';
  if(CFG[st.sec]){
   h+='<div class="tabs" style="margin-top:8px">'+[['day','Día'],['week','Semana'],['month','Mes'],['year','Año']].map(([k,l])=>`<button class="${k==st.view?'on':''}" onclick="st.view='${k}';render()">${l}</button>`).join('')+'</div>';
   h+='<div class="card"><div class="nav"><button class="btn" aria-label="Anterior" onclick="nav(-1)">‹</button><strong>'+label()+'</strong><button class="btn" aria-label="Siguiente" onclick="nav(1)">›</button></div>';
   h+=(st.view=='day'?dayView():periodView())+'</div>';if(st.sec=='sleep')h+=goalsCard()}
  else h+=({close:closeView,plan:planView,diary:diaryView,cross:crossView,goals:goalsView})[st.sec]();
  const ow=document.getElementById('xwrap');if(ow)st.xsl=ow.scrollLeft;
- $('#app').innerHTML=h;
+ $('#app').innerHTML=h;sbTick();
  const nw=document.getElementById('xwrap');if(nw)nw.scrollLeft=st.xsl==null?nw.scrollWidth:st.xsl;
  if(st.sec=='sleep'&&st.view=='day')live();
  if(st.sec=='close')clive();
@@ -341,7 +346,7 @@ function saveE(){const s=st.sec;let e={note:$('#note').value.trim()};
   if(!b&&!st.score&&!e.note)return alert('Completa la hora de acostarte y la de despertar, o elige la calidad del descanso.');
   e={...o,note:e.note};if(b){e.bed=b;e.wake=w}else{delete e.bed;delete e.wake}
   if(st.score)e.q=st.score;else delete e.q;
-  if(!(e.bed&&isLate(e.bed,st.date)))delete e.why}
+  if(!(e.bed&&isLate(e.bed,st.date)))delete e.why;if(e.pw==null)e.pw=pwNow(st.date)}
  else{if(!st.score)return alert('Elige una calificación del 1 al 10.');e.score=st.score}
  db[s][st.date]=e;persist();render();window.cloud&&cloud.save(s,st.date,e)}
 function del(){const s=st.sec,d=st.date;delete db[s][d];st.mf=null;persist();render();window.cloud&&cloud.del(s,d)}
@@ -431,7 +436,6 @@ function periodView(){const s=st.sec,v=st.view,L=days(),r=avg(L),d=P(st.date),y=
    Guarda en los mismos registros de siempre: sleep_, food_ (más lost_, mood_, diary_)
    ===================================================================== */
 const orgPref=()=>{try{return localStorage.getItem('bit_org')!=='0'}catch(e){return true}};
-const wakeFor=d=>HORARIOS.despertar[wdOf(d)]||'07:00';
 function lastBed(d){const k=Object.keys(db.sleep).filter(x=>x<d&&db.sleep[x].bed).sort().pop();
  if(k)return db.sleep[k].bed;
  const b=tplBlocks(add(d,-1)).find(x=>/acostar/i.test(x.t));return b?b.s:'19:00'}
@@ -440,15 +444,6 @@ const minPref=()=>{try{return localStorage.getItem('bit_min')==='1'}catch(e){ret
 function objPrefill(d,ao){const p=db.plan[d],o={};if(!p||!Array.isArray(p.blocks))return o;
  ao.forEach(({o:x})=>{if(x.mode=='dias'||!x.cat)return;if(ao.filter(y=>y.o.cat==x.cat).length!=1)return;
   let s=0;p.blocks.forEach(b=>{if(b.st=='hecho'&&!b.auto&&b.c==x.cat)s+=+b.d||0});if(s>0)o[x.id]=String(s)});return o}
-function cfObjSync(c){const d=c.date,wr=db.wk[d],ao=activeObjs(d);let pre=null;
- ao.forEach(({o})=>{
-  if(o.mode=='dias'){if(!(o.id in c.os)){let s=null;if(wr&&wr.s&&wr.s[o.id]!=null)s=+wr.s[o.id]==1?1:0;else if(wr&&wr.m&&wr.m[o.id]!=null)s=+wr.m[o.id]>0?1:0;c.os[o.id]=s}}
-  else if(!(o.id in c.ob)){let v='';if(wr&&wr.o&&wr.o[o.id]!=null)v=String(wr.o[o.id]);else if(wr&&wr.m&&wr.m[o.id]!=null)v=String(wr.m[o.id]);else if(!wr){pre=pre||objPrefill(d,ao);v=pre[o.id]||''}c.ob[o.id]=v}
-  if(o.ctr&&!(o.id in c.oc))c.oc[o.id]=wr&&wr.c&&wr.c[o.id]!=null?String(wr.c[o.id]):''});
- return ao}
-function cfInit(d){const sl=db.sleep[d]||{},fo=db.food[d]||{},lo=db.lost[d]||{},mo=db.mood[d]||{},di=db.diary[d]||{},pl=db.plan[d]||{},me=db.med[d]||{},cy=db.cy[d]||{};
- const c={date:d,dirty:false,bed:sl.bed||lastBed(d),wake:sl.wake||wakeFor(d),sq:sl.q||null,why:sl.why||null,food:fo.score||null,min:lo.min==null?'':lo.min,lnote:lo.note||'',mmin:me.min==null?'':me.min,ob:{},os:{},oc:{},seen:{},opg:0,cymin:cy.min==null?'':cy.min,cykm:cy.km==null?'':cy.km,cyuni:!!cy.uni,mood:mo.score||null,emo:legacyEmo(mo),q:'',diary:di.text||'',imp:pl.imp||null,cum:pl.cum==null?'':pl.cum,org:orgPref(),mini:minPref()};
- cfObjSync(c);return c}
 function cfSet(k,v){const c=st.cf;if(!c)return;c[k]=v;c.dirty=true;st.flash='';if(k=='bed'||k=='wake')clive()}
 function cfAdd(n){const c=st.cf;c.min=Math.max(0,(+c.min||0)+n);c.dirty=true;$('#clmin').value=c.min}
 function cfAddM(n){const c=st.cf;c.mmin=Math.max(0,(+c.mmin||0)+n);c.dirty=true;$('#cmmin').value=c.mmin}
@@ -467,7 +462,6 @@ function whyTap(v,el){const c=st.cf;c.why=c.why==v?null:v;c.dirty=true;st.flash=
 function cfPct(n){const c=st.cf;c.cum=String(n);c.dirty=true;st.flash='';$('#ccum').value=c.cum}
 function cNav(n){st.cd=add(st.cd,n);st.cf=null;st.flash='';render()}
 /* Trasnochada: me acuesto más de lateMin min después de la hora ideal, calculada con la hora de levantarme PLANEADA */
-const idealBedFor=d=>((tm(wakeFor(d))-Math.round(metaS()*60))%1440+1440)%1440;
 function isLate(bed,d){if(!bed)return false;const x=((tm(bed)-idealBedFor(d))%1440+1440)%1440;return x>goals().lateMin&&x<=720}
 const lateDay=d=>{const e=db.sleep[d];return!!(e&&e.bed&&isLate(e.bed,d))};
 function whyHTML(c){return`<label>¿Por qué te acostaste tarde? (opcional)</label><div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['evento','Evento'],['sinrazon','Sin razón'],['otro','Otro']].map(([k,l])=>`<button type="button" data-v="${k}" class="${c.why==k?'on':''}" onclick="whyTap('${k}',this)">${l}</button>`).join('')}</div>`}
@@ -476,7 +470,6 @@ function clive(){const c=st.cf,el=$('#clv');if(!c||!el)return;
  else{const v=((tm(c.wake)-tm(c.bed)+1440)%1440)/60,m=metaS();
   el.textContent=hm(v)+' de sueño'+(v<m?' · faltan '+hm(m-v)+' para la meta':' · meta cumplida')}
  const w=$('#cwhy');if(w){const late=!!c.bed&&isLate(c.bed,c.date);if(!late)c.why=null;w.innerHTML=late?whyHTML(c):''}}
-function idealBed(d){const w=tm(wakeFor(add(d,1)));return((w-Math.round(metaS()*60))%1440+1440)%1440}
 /* Avisos calculados (no se guarda nada) */
 function closeAlerts(d){const a=[],g=goals(),wd=weekDays(d).filter(x=>x<=d);
  const late=wd.filter(lateDay);
@@ -486,9 +479,39 @@ function closeAlerts(d){const a=[],g=goals(),wd=weekDays(d).filter(x=>x<=d);
  if(n>=Math.max(1,Math.round(g.lowSleepRun)))a.push(n+' noches seguidas bajo '+g.lowSleepH+' h de sueño');
  if(d<=TODAY&&!['sleep','food','lost','mood','diary','med'].some(s=>db[s][add(d,-1)]||db[s][add(d,-2)]))a.push('Sin registros de ayer ni de anteayer');
  return a.length?'<div class="al">'+a.map(esc).join('<br>')+'</div>':''}
-function cfObjHTML(c){const ao=cfObjSync(c);let h='<h3 style="margin-bottom:0">Objetivos de hoy</h3>';
+/* =====================================================================
+   CIERRE: estado, grupos y guardado por grupo
+   ===================================================================== */
+const bdWindow=()=>{const h=new Date().getHours();return h>=4&&h<13};
+const nowR5=()=>{const n=new Date();return hh(Math.round((n.getHours()*60+n.getMinutes())/5)*5)};
+const bdOn=c=>c.date==TODAY&&bdWindow()&&!(db.sleep[TODAY]&&db.sleep[TODAY].wake&&db.sleep[TODAY].q);
+function objCovered(d,o){const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return false;
+ return o.mode=='dias'?p.blocks.some(b=>b.oid==o.id&&b.dm&&b.st=='hecho'):p.blocks.some(b=>b.oid==o.id&&!b.dm&&b.st=='hecho'&&!b.auto)}
+function cfObjSync(c){const d=c.date,wr=db.wk[d],ao=activeObjs(d);let pre=null;
+ ao.forEach(({o})=>{
+  if(o.mode=='dias'){if(!(o.id in c.os)){let s=null;if(wr&&wr.s&&wr.s[o.id]!=null)s=+wr.s[o.id]==1?1:0;else if(wr&&wr.m&&wr.m[o.id]!=null)s=+wr.m[o.id]>0?1:0;else if(objCovered(d,o))s=1;c.os[o.id]=s}}
+  else if(!(o.id in c.ob)){let v='';if(wr&&wr.o&&wr.o[o.id]!=null)v=String(wr.o[o.id]);else if(wr&&wr.m&&wr.m[o.id]!=null)v=String(wr.m[o.id]);else if(objCovered(d,o))v=String(blocksSum(d,o.id));else if(!wr){pre=pre||objPrefill(d,ao);v=pre[o.id]||''}c.ob[o.id]=v}
+  if(o.ctr&&!(o.id in c.oc))c.oc[o.id]=wr&&wr.c&&wr.c[o.id]!=null?String(wr.c[o.id]):''});
+ return ao}
+function cfInit(d){const sl=db.sleep[d]||{},fo=db.food[d]||{},lo=db.lost[d]||{},mo=db.mood[d]||{},di=db.diary[d]||{},pl=db.plan[d]||{},me=db.med[d]||{},cy=db.cy[d]||{};
+ const c={date:d,dirty:false,bed:sl.bed||lastBed(d),wake:sl.wake||((d==TODAY&&bdWindow())?nowR5():wakeFor(d)),sq:sl.q||null,why:sl.why||null,food:fo.score||null,min:lo.min==null?'':lo.min,lnote:lo.note||'',mmin:me.min==null?'':me.min,ob:{},os:{},oc:{},seen:{},oEdit:{},opg:0,cymin:cy.min==null?'':cy.min,cykm:cy.km==null?'':cy.km,cyuni:!!cy.uni,mood:mo.score||null,emo:legacyEmo(mo),q:'',diary:di.text||'',imp:pl.imp||null,cum:pl.cum==null?'':pl.cum,org:orgPref(),mini:minPref()};
+ cfObjSync(c);return c}
+function cfOEdit(id){st.cf.oEdit[id]=1;render()}
+
+/* Encabezado de grupo con su botón pequeño de guardar */
+const SGL={sleep:'sueño',food:'alimentación',lost:'tiempo perdido',med:'meditación',obj:'objetivos',cy:'cicla',imp:'lo más importante',mood:'ánimo',diary:'diario',wake:'hora de levantarme'};
+const SGN={sleep:'Sueño',food:'Alimentación',lost:'Tiempo perdido',med:'Meditación',obj:'Objetivos',cy:'Cicla',imp:'Lo más importante',mood:'Ánimo',diary:'Diario',wake:'Hora de levantarme'};
+const gh=(g,t,extra)=>`<div class="gh"><h3>${t}</h3><span class="gs">${extra||''}<span class="ok sgf" id="sgf_${g}" role="status"></span><button type="button" class="btn sm" onclick="saveGroup('${g}')" aria-label="Guardar solo ${SGL[g]}">Guardar</button></span></div>`;
+function sleepGroup(c,title){
+ return gh('sleep',title)+`<div class="row"><label>Hora a la que me acosté ayer<input type="time" value="${c.bed||''}" oninput="cfSet('bed',this.value)"></label><label>Hora a la que me levanté hoy<input type="time" value="${c.wake||''}" oninput="cfSet('wake',this.value)"></label></div><p id="clv"></p>`
+ +`<label>¿Qué tanto sentí que descansé la noche que terminó hoy? (1–10)</label>${scoreBtns('cf','sq','food',c.sq)}<p class="mu" style="margin:0">1 = nada descansado. 10 = muy descansado.</p><div id="cwhy"></div>`}
+function cfObjHTML(c){const ao=cfObjSync(c);let h=gh('obj','Objetivos de hoy');
  if(!ao.length)return h+'<p class="mu">No hay objetivos activos este día. Puedes crearlos en la pestaña Metas.</p>';
- const per=5,pages=Math.ceil(ao.length/per),pg=(c.opg||0)%pages,vis=ao.slice(pg*per,pg*per+per);
+ const cov=ao.filter(x=>objCovered(c.date,x.o)&&!c.oEdit[x.o.id]),ask=ao.filter(x=>!cov.includes(x));
+ cov.forEach(({m,o})=>{c.seen[o.id]=1;const k=objCol(o),id=qa(o.id);
+  h+=`<div class="of" style="--oc:${k}"><span>✓ <b>${esc(o.n)}</b> · ${o.mode=='dias'?'Sí':esc(String(c.ob[o.id]||0))+' min'} desde el calendario</span> <button type="button" class="lnk" onclick="cfOEdit('${id}')">Cambiar</button>`
+   +(o.ctr?`<label>${esc(o.ctr)} hoy<input type="number" id="coc_${id}" inputmode="numeric" min="0" placeholder="0" value="${qa(c.oc[o.id])}" oninput="cfOc('${id}',this.value)"></label><div class="chips">${[1,2].map(n=>`<button type="button" class="chp" onclick="cfOcAdd('${id}',${n})">+${n}</button>`).join('')}</div>`:'')+'</div>'});
+ const per=5,pages=Math.ceil(ask.length/per)||1,pg=(c.opg||0)%pages,vis=ask.slice(pg*per,pg*per+per);
  vis.forEach(x=>c.seen[x.o.id]=1);
  vis.forEach(({m,o})=>{const k=objCol(o),id=qa(o.id);
   h+=`<div class="of" style="--oc:${k}">`;
@@ -496,84 +519,99 @@ function cfObjHTML(c){const ao=cfObjSync(c);let h='<h3 style="margin-bottom:0">O
   else h+=`<label style="margin-top:0"><b>${esc(o.n)}</b> <span class="mu">· ${esc(m.n)} (min)</span><input type="number" id="cob_${id}" inputmode="numeric" min="0" step="5" placeholder="0" value="${qa(c.ob[o.id])}" oninput="cfOb('${id}',this.value)"></label><div class="chips">${[30,60,-30].map(n=>`<button type="button" class="chp" style="border-left:5px solid ${k}" onclick="cfObAdd('${id}',${n})">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}</div>`;
   if(o.ctr)h+=`<label>${esc(o.ctr)} hoy<input type="number" id="coc_${id}" inputmode="numeric" min="0" placeholder="0" value="${qa(c.oc[o.id])}" oninput="cfOc('${id}',this.value)"></label><div class="chips">${[1,2].map(n=>`<button type="button" class="chp" onclick="cfOcAdd('${id}',${n})">+${n}</button>`).join('')}</div>`;
   h+='</div>'});
- if(ao.length>per)h+=`<div class="acts"><button type="button" class="btn" onclick="cfMore()">Ver más · ${pg*per+1}–${Math.min(ao.length,pg*per+per)} de ${ao.length}</button></div>`;
+ if(ask.length>per)h+=`<div class="acts"><button type="button" class="btn" onclick="cfMore()">Ver más · ${pg*per+1}–${Math.min(ask.length,pg*per+per)} de ${ask.length}</button></div>`;
  return h}
-function cyHTML(c){return`<details${st.cyOpen?' open':''} ontoggle="st.cyOpen=this.open"><summary>Cicla hoy (opcional)</summary><label>Minutos<input type="number" id="ccymin" inputmode="numeric" min="0" step="5" placeholder="0" value="${qa(c.cymin)}" oninput="cfSet('cymin',this.value)"></label><div class="chips">${[15,30,60,-15].map(n=>`<button type="button" class="chp" onclick="cfCyAdd(${n})">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}</div><label>Kilómetros<input type="number" id="ccykm" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${qa(c.cykm)}" oninput="cfSet('cykm',this.value)"></label><label class="sw"><input type="checkbox"${c.cyuni?' checked':''} onchange="cfCyU(this.checked)"><span>Fui en cicla a la U</span></label></details>`}
+function cyHTML(c){return gh('cy','Cicla hoy')+`<details${st.cyOpen?' open':''} ontoggle="st.cyOpen=this.open"><summary>Registrar cicla (opcional)</summary><label>Minutos<input type="number" id="ccymin" inputmode="numeric" min="0" step="5" placeholder="0" value="${qa(c.cymin)}" oninput="cfSet('cymin',this.value)"></label><div class="chips">${[15,30,60,-15].map(n=>`<button type="button" class="chp" onclick="cfCyAdd(${n})">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}</div><label>Kilómetros<input type="number" id="ccykm" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${qa(c.cykm)}" oninput="cfSet('cykm',this.value)"></label><label class="sw"><input type="checkbox"${c.cyuni?' checked':''} onchange="cfCyU(this.checked)"><span>Fui en cicla a la U</span></label></details>`}
 /* Respaldo mensual: aviso discreto si hace más de 30 días que no exportas */
 function bkShow(){try{if(localStorage.getItem('bit_expx')===TODAY)return false;const l=localStorage.getItem('bit_lastexp');return!okD(l)||dd(l,TODAY)>30}catch(e){return false}}
 function bkHide(){try{localStorage.setItem('bit_expx',TODAY)}catch(e){}render()}
 function bkBanner(){return bkShow()?`<div class="card bk"><span class="mu">Hace más de un mes que no exportas tus datos</span><button type="button" class="btn" onclick="exp();render()">Exportar ahora</button><button type="button" class="btn" onclick="bkHide()" aria-label="Ocultar por hoy">✕</button></div>`:''}
+function cwkToggle(){st.cwkOpen=st.cwkOpen===false;render()}
 function closeView(){const d=st.cd;if(!st.cf||st.cf.date!=d)st.cf=cfInit(d);
- const c=st.cf,mini=!!c.mini,pl=db.plan[d],q=pl?pstats(pl):null,ef=pl&&pl.cum!=null?pl.cum:(q?q.pct:null),tg=relTag(d);
- let h='<div class="card">';
+ const c=st.cf,mini=!!c.mini,pl=db.plan[d],q=pl?pstats(pl):null,ef=pl&&pl.cum!=null?pl.cum:(q?q.pct:null),tg=relTag(d),bd=bdOn(c),sun=wdOf(d)==0;
+ let h=bd?`<div class="card" style="border-top:4px solid var(--ac)">${sleepGroup(c,'Buenos días ☀')}</div>`:'';
+ h+='<div class="card">';
  h+=`<div class="nav"><button class="btn" aria-label="Día anterior" onclick="cNav(-1)">‹</button><strong>${dateLbl(d)}${tg?'<small class="mu" style="display:block;font-weight:400">'+tg+'</small>':''}</strong><button class="btn" aria-label="Día siguiente" onclick="cNav(1)">›</button></div>`;
  h+=`<input type="date" aria-label="Ir a una fecha" value="${d}" onchange="if(this.value){st.cd=this.value;st.cf=null;st.flash='';render()}">`;
  if(st.flash)h+=`<p class="ok">${st.flash}</p>`;
  h+=closeAlerts(d);
  h+=`<label class="sw" style="margin-top:12px"><input type="checkbox"${mini?' checked':''} onchange="cfMini(this.checked)"><span>Cierre mínimo</span></label>`;
  h+=`<p class="mu" style="margin:10px 0 0">${ef!=null?'Qué tanto elegí este día: <b>'+ef+' %</b>'+(pl&&pl.cum!=null?' (el que indicaste). ':' ('+q.done+' de '+q.total+' bloques). '):'Aún no hay bloques marcados en el calendario de este día. '}<a href="#" onclick="event.preventDefault();st.pd='${d}';tab('plan')">Abrir calendario de este día</a></p>`;
- h+=`<div class="row"><label>Hora a la que me acosté ayer<input type="time" value="${c.bed||''}" oninput="cfSet('bed',this.value)"></label><label>Hora a la que me levanté hoy<input type="time" value="${c.wake||''}" oninput="cfSet('wake',this.value)"></label></div><p id="clv"></p>`;
- h+=`<label>¿Qué tanto sentí que descansé la noche que terminó hoy? (1–10)</label>${scoreBtns('cf','sq','food',c.sq)}<p class="mu" style="margin:0">1 = nada descansado. 10 = muy descansado.</p><div id="cwhy"></div>`;
+ if(!bd)h+=sleepGroup(c,'Sueño');
  if(!mini){
-  h+=`<label>Alimentación (1–10)</label>${scoreBtns('cf','food','food',c.food)}<p class="mu" style="margin:0">Según si evité azúcares y ultraprocesados y qué tan bien sentí que comí hoy.</p>`;
-  h+=`<label>Tiempo perdido hoy (minutos)<input type="number" id="clmin" inputmode="numeric" min="0" step="5" placeholder="0" value="${c.min}" oninput="cfSet('min',this.value)"></label>`;
+  h+=gh('food','Alimentación (1–10)')+scoreBtns('cf','food','food',c.food)+`<p class="mu" style="margin:0">Según si evité azúcares y ultraprocesados y qué tan bien sentí que comí hoy.</p>`;
+  h+=gh('lost','Tiempo perdido')+`<label style="margin-top:6px">Tiempo perdido hoy (minutos)<input type="number" id="clmin" inputmode="numeric" min="0" step="5" placeholder="0" value="${c.min}" oninput="cfSet('min',this.value)"></label>`;
   h+=`<div class="chips"><button type="button" class="chp" onclick="cfAdd(15)">+15</button><button type="button" class="chp" onclick="cfAdd(30)">+30</button><button type="button" class="chp" onclick="cfAdd(60)">+60</button><button type="button" class="chp" onclick="cfAdd(-15)">−15</button></div>`;
   h+=`<label>¿En qué fue? (opcional)<textarea rows="2" oninput="cfSet('lnote',this.value)">${esc(c.lnote)}</textarea></label>`;
-  h+=`<label>Meditación (min)<input type="number" id="cmmin" inputmode="numeric" min="0" step="5" placeholder="0" value="${qa(c.mmin)}" oninput="cfSet('mmin',this.value)"></label>`;
+  h+=gh('med','Meditación')+`<label style="margin-top:6px">Meditación (min)<input type="number" id="cmmin" inputmode="numeric" min="0" step="5" placeholder="0" value="${qa(c.mmin)}" oninput="cfSet('mmin',this.value)"></label>`;
   h+=`<div class="chips"><button type="button" class="chp" onclick="cfAddM(5)">+5</button><button type="button" class="chp" onclick="cfAddM(10)">+10</button><button type="button" class="chp" onclick="cfAddM(-5)">−5</button></div>`;
   h+=cfObjHTML(c)+cyHTML(c);
-  h+=`<h3 style="margin-bottom:0">Lo más importante de hoy</h3><label style="margin-top:6px">¿Hiciste lo más importante que querías hacer hoy?</label><div class="seg" style="grid-template-columns:1fr">${IMP.map(([k,l])=>`<button type="button" data-v="${k}" class="${c.imp==k?'on':''}" onclick="impTap('${k}',this)">${l}</button>`).join('')}</div>`}
+  h+=gh('imp','Lo más importante de hoy')+`<label style="margin-top:6px">¿Hiciste lo más importante que querías hacer hoy?</label><div class="seg" style="grid-template-columns:1fr">${IMP.map(([k,l])=>`<button type="button" data-v="${k}" class="${c.imp==k?'on':''}" onclick="impTap('${k}',this)">${l}</button>`).join('')}</div>`}
+ else h+=gh('imp','Qué tanto elegí mi día');
  h+=`<label>¿Qué tanto elegí mi día? (%)<input type="number" id="ccum" inputmode="numeric" min="0" max="100" step="1" placeholder="${q&&q.pct!=null?q.pct+' (según el calendario)':'0 a 100'}" value="${qa(c.cum)}" oninput="cfSet('cum',this.value)"></label>`;
  h+=`<div class="chips">${[0,25,50,75,100].map(n=>`<button type="button" class="chp" onclick="cfPct(${n})">${n} %</button>`).join('')}</div>`;
  h+=`<p class="mu" style="margin:6px 0 0">Cuenta qué tanto tomé yo las decisiones de mi día y qué tanto hice de lo que quería hacer. Al guardar, ese porcentaje de los bloques del calendario de este día (sin contar imprevistos) se marca como “Hecho”, y es el valor que se usa en Cruces. Si lo dejas vacío, cuenta solo lo que marques en el calendario.</p>`;
- h+=`<h3 style="margin-bottom:0">Cómo me siento antes de dormir</h3>`+(mini?`<label>Ánimo (1–10)</label>${scoreBtns('cf','mood','mood',c.mood)}<p class="mu" style="margin:0">1 = muy mal. 10 = muy bien.</p>`:moodBox('cf'));
- if(!mini)h+=`<label>Diario<textarea rows="6" placeholder="Escribe lo que quieras recordar de hoy…" oninput="cfSet('diary',this.value)">${esc(c.diary)}</textarea></label>`;
+ h+=gh('mood','Cómo me siento antes de dormir')+(mini?`<label>Ánimo (1–10)</label>${scoreBtns('cf','mood','mood',c.mood)}<p class="mu" style="margin:0">1 = muy mal. 10 = muy bien.</p>`:moodBox('cf'));
+ if(!mini)h+=gh('diary','Diario')+`<textarea rows="6" aria-label="Diario" placeholder="Escribe lo que quieras recordar de hoy…" oninput="cfSet('diary',this.value)">${esc(c.diary)}</textarea>`;
+ if(sun&&!mini){const nm=add(d,1),open=st.cwkOpen!==false;
+  h+=gh('wake','Hora de levantarme de la próxima semana',`<button type="button" class="btn sm" onclick="cwkToggle()" aria-expanded="${open}" aria-label="${open?'Plegar':'Abrir'} la hora de levantarme">${open?'▾':'▸'}</button>`);
+  if(open)h+=wakePanel(nm)+`<div class="acts"><button type="button" class="btn" onclick="pwOpen('${nm}')">Planear la semana</button></div>`}
  h+=`<label class="sw"><input type="checkbox"${c.org?' checked':''} onchange="cfOrg(this.checked)"><span>Organizar el día siguiente</span></label>`;
- h+=`<p class="mu" style="margin:6px 0 0">Mañana te levantas a las ${ft(tm(wakeFor(add(d,1))))}: para dormir ${dur(metaS()*60)}, acuéstate a las ${ft(idealBed(d))}.</p>`;
+ h+=`<p class="mu" style="margin:6px 0 0">${bedLine(d)}</p>`;
  h+=`<div class="acts"><button class="btn pri lg" onclick="saveClose()">Guardar</button></div></div>`;
- return bkBanner()+(wdOf(d)==0?weekCard(d,false):'')+h}
-function saveClose(){const c=st.cf,d=c.date,mini=!!c.mini;
- if(!!c.bed!==!!c.wake)return alert('Completa la hora de acostarte y la de levantarte, o deja las dos vacías.');
- const cumTxt=String(c.cum==null?'':c.cum).trim();
- if(cumTxt!==''&&(isNaN(+cumTxt)||+cumTxt<0||+cumTxt>100))return alert('El porcentaje de cumplimiento debe estar entre 0 y 100.');
- if(!mini){
-  if(c.min!==''&&(isNaN(+c.min)||+c.min<0))return alert('Los minutos perdidos deben ser 0 o más.');
-  if(c.mmin!==''&&(isNaN(+c.mmin)||+c.mmin<0))return alert('Los minutos de meditación deben ser 0 o más.');
-  for(const x of Object.values(c.ob))if(x!==''&&x!=null&&(isNaN(+x)||+x<0))return alert('Los minutos de los objetivos deben ser 0 o más.');
-  for(const x of Object.values(c.oc))if(x!==''&&x!=null&&(isNaN(+x)||+x<0))return alert('Los contadores deben ser 0 o más.');
-  if(c.cymin!==''&&(isNaN(+c.cymin)||+c.cymin<0))return alert('Los minutos de cicla deben ser 0 o más.');
-  if(c.cykm!==''&&(isNaN(+c.cykm)||+c.cykm<0))return alert('Los kilómetros de cicla deben ser 0 o más.')}
- const set=(s,e)=>{db[s][d]=e;window.cloud&&cloud.save(s,d,e)},rm=s=>{if(db[s][d]){delete db[s][d];window.cloud&&cloud.del(s,d)}};
- /* Sueño: se conservan los campos existentes; q (calidad) y why (motivo de la trasnochada) son opcionales */
- const so=db.sleep[d],hasBW=!!(c.bed&&c.wake);
- if(hasBW||c.sq||(so&&(so.q!=null||so.why))){const o=so||{},e={...o};
-  if(hasBW){e.bed=c.bed;e.wake=c.wake}
-  e.note=o.note||'';
-  if(c.sq)e.q=c.sq;else delete e.q;
-  if(e.bed&&isLate(e.bed,d)&&c.why)e.why=c.why;else delete e.why;
-  if(!e.bed&&!e.wake&&e.q==null&&!e.note)rm('sleep');else set('sleep',e)}
- if(!mini){
-  if(c.food){const o=db.food[d]||{};set('food',{...o,score:c.food,note:o.note||''})}
-  /* Vacío = 0, solo al guardar el cierre completo */
-  set('lost',{min:c.min===''?0:Math.round(+c.min),note:(c.lnote||'').trim()});
-  set('med',{min:c.mmin===''?0:Math.round(+c.mmin)});
-  /* Objetivos: vacío = 0 / No / 0, solo para los que se mostraron; no se toca el campo viejo m */
-  const seen=activeObjs(d).filter(x=>c.seen[x.o.id]);
+ return wizardHTML()+bkBanner()+(sun?weekCard(d,false):'')+h}
+
+/* ---- Guardado: una función por grupo, reutilizada por el botón grande y por los botones pequeños ---- */
+const bad0=v=>v!==''&&v!=null&&(isNaN(+v)||+v<0);
+function sgVal(g,c){
+ if(g=='sleep'&&!!c.bed!==!!c.wake)return'Completa la hora de acostarte y la de levantarte, o deja las dos vacías.';
+ if(g=='imp'){const t=String(c.cum==null?'':c.cum).trim();if(t!==''&&(isNaN(+t)||+t<0||+t>100))return'El porcentaje de cumplimiento debe estar entre 0 y 100.'}
+ if(g=='lost'&&bad0(c.min))return'Los minutos perdidos deben ser 0 o más.';
+ if(g=='med'&&bad0(c.mmin))return'Los minutos de meditación deben ser 0 o más.';
+ if(g=='obj'){for(const x of Object.values(c.ob))if(bad0(x))return'Los minutos de los objetivos deben ser 0 o más.';for(const x of Object.values(c.oc))if(bad0(x))return'Los contadores deben ser 0 o más.'}
+ if(g=='cy'){if(bad0(c.cymin))return'Los minutos de cicla deben ser 0 o más.';if(bad0(c.cykm))return'Los kilómetros de cicla deben ser 0 o más.'}
+ return''}
+function sgApply(g,c,mini){const d=c.date,set=(s,e)=>{db[s][d]=e;window.cloud&&cloud.save(s,d,e)},rm=s=>{if(db[s][d]){delete db[s][d];window.cloud&&cloud.del(s,d)}};
+ if(g=='sleep'){const so=db.sleep[d],hasBW=!!(c.bed&&c.wake);
+  if(hasBW||c.sq||(so&&(so.q!=null||so.why))){const o=so||{},e={...o};
+   if(hasBW){e.bed=c.bed;e.wake=c.wake}
+   e.note=o.note||'';
+   if(c.sq)e.q=c.sq;else delete e.q;
+   if(e.bed&&isLate(e.bed,d)&&c.why)e.why=c.why;else delete e.why;
+   if(e.pw==null)e.pw=pwNow(d); // hora de levantarme planeada, solo si aún no existe
+   if(!e.bed&&!e.wake&&e.q==null&&!e.note)rm('sleep');else set('sleep',e)}}
+ else if(g=='food'){if(c.food){const o=db.food[d]||{};set('food',{...o,score:c.food,note:o.note||''})}}
+ else if(g=='lost')set('lost',{min:c.min===''?0:Math.round(+c.min),note:(c.lnote||'').trim()}); // vacío = 0
+ else if(g=='med')set('med',{min:c.mmin===''?0:Math.round(+c.mmin)});
+ else if(g=='obj'){const seen=activeObjs(d).filter(x=>c.seen[x.o.id]);
   if(seen.length){const wo=db.wk[d]||{},oo={...(wo.o||{})},ss={...(wo.s||{})},cc={...(wo.c||{})};
    seen.forEach(({o:x})=>{if(x.mode=='dias')ss[x.id]=c.os[x.id]===1?1:0;else{const v=c.ob[x.id];oo[x.id]=v===''||v==null?0:Math.round(+v)}
     if(x.ctr){const v=c.oc[x.id];cc[x.id]=v===''||v==null?0:Math.round(+v)}});
-   const e={...wo};if(Object.keys(oo).length)e.o=oo;if(Object.keys(ss).length)e.s=ss;if(Object.keys(cc).length)e.c=cc;set('wk',e)}
-  set('cy',{min:c.cymin===''?0:Math.round(+c.cymin),km:c.cykm===''?0:Math.round(+c.cykm*10)/10,uni:c.cyuni?1:0});
-  if(c.mood||c.emo.length){learnEmos(c.emo);set('mood',{score:c.mood||null,emo:[...c.emo],other:''})}else rm('mood');
-  const tx=(c.diary||'').trim();
-  if(tx)set('diary',{text:tx});else rm('diary')}
- else if(c.mood){const mo=db.mood[d]||{};if(mo.score!==c.mood)set('mood',{...mo,score:c.mood,emo:Array.isArray(mo.emo)?mo.emo:[],other:mo.other||''})}
- /* Lo más importante (imp) y % cumplido (cum) se guardan dentro del registro plan_AAAA-MM-DD */
- const pc=cumTxt===''?null:Math.round(+cumTxt),po=db.plan[d];
- if(c.imp||pc!=null||(po&&(po.imp||po.cum!=null))){const p=ensurePlan(d);
-  if(c.imp)p.imp=c.imp;else delete p.imp;
-  if(pc!=null){applyPct(p,pc);p.cum=pc}else delete p.cum;
-  savePlan(d)}
+   const e={...wo};if(Object.keys(oo).length)e.o=oo;if(Object.keys(ss).length)e.s=ss;if(Object.keys(cc).length)e.c=cc;set('wk',e);
+   objReconcile(d,seen)}}
+ else if(g=='cy')set('cy',{min:c.cymin===''?0:Math.round(+c.cymin),km:c.cykm===''?0:Math.round(+c.cykm*10)/10,uni:c.cyuni?1:0});
+ else if(g=='mood'){
+  if(mini){if(c.mood){const mo=db.mood[d]||{};if(mo.score!==c.mood)set('mood',{...mo,score:c.mood,emo:Array.isArray(mo.emo)?mo.emo:[],other:mo.other||''})}}
+  else if(c.mood||c.emo.length){learnEmos(c.emo);set('mood',{score:c.mood||null,emo:[...c.emo],other:''})}else rm('mood')}
+ else if(g=='diary'){const tx=(c.diary||'').trim();if(tx)set('diary',{text:tx});else rm('diary')}
+ else if(g=='imp'){const cumTxt=String(c.cum==null?'':c.cum).trim(),pc=cumTxt===''?null:Math.round(+cumTxt),po=db.plan[d];
+  if(c.imp||pc!=null||(po&&(po.imp||po.cum!=null))){const p=ensurePlan(d);
+   if(c.imp)p.imp=c.imp;else delete p.imp;
+   if(pc!=null){applyPct(p,pc);p.cum=pc}else delete p.cum;
+   savePlan(d)}}}
+function sgFlash(g){const el=document.getElementById('sgf_'+g);if(!el)return;el.textContent=SGN[g]+' guardado ✓';st.sgt=st.sgt||{};clearTimeout(st.sgt[g]);
+ st.sgt[g]=setTimeout(()=>{const e=document.getElementById('sgf_'+g);if(e)e.textContent=''},2000)}
+/* Botón pequeño: guarda SOLO ese grupo; no navega, no sube al inicio y no reinicia el formulario */
+function saveGroup(g){const c=st.cf;if(!c)return;
+ if(g=='wake'){wakeEnsureNext(c.date);render();sgFlash(g);return}
+ const e=sgVal(g,c);if(e)return alert(e);
+ sgApply(g,c,!!c.mini);persist();render();sgFlash(g)}
+/* Botón grande: guarda todo, como siempre */
+function saveClose(){const c=st.cf,d=c.date,mini=!!c.mini;
+ const G=mini?['sleep','mood','imp']:['sleep','food','lost','med','obj','cy','mood','diary','imp'];
+ for(const g of G){const e=sgVal(g,c);if(e)return alert(e)}
+ G.forEach(g=>sgApply(g,c,mini));
+ wakeEnsureNext(d);
  persist();st.cf=null;
  if(c.org){st.sec='plan';st.pd=add(d,1);st.open=null;st.flash=''}else st.flash='Guardado ✓';
  render();window.scrollTo(0,0)}
@@ -584,36 +622,36 @@ function saveClose(){const c=st.cf,d=c.date,mini=!!c.mini;
    La plantilla editada se guarda en cfg_tpl → {days:{<díaSemana>:[bloques]}}
    ===================================================================== */
 const isBuf=b=>/imprevisto/i.test(b.t);
-const sortB=bl=>[...bl].sort((a,b)=>tm(a.s)-tm(b.s)||String(a.id).localeCompare(String(b.id)));
+const sortB=bl=>bl.filter(b=>!b.dm).sort((a,b)=>tm(a.s)-tm(b.s)||String(a.id).localeCompare(String(b.id)));
 /* Marca como "Hecho" el pc % de los bloques (sin imprevistos), respetando lo ya marcado */
-function applyPct(p,pc){const L=sortB((p.blocks||[]).filter(b=>!isBuf(b)));if(!L.length)return;
+function applyPct(p,pc){const L=sortB((p.blocks||[]).filter(b=>!isBuf(b)&&!b.dm));if(!L.length)return;
  const n=Math.round(L.length*pc/100);let done=L.filter(b=>b.st=='hecho').length;
  if(done<n){const c=L.filter(b=>b.st!='hecho').sort((a,b)=>(a.st=='nohecho'?1:0)-(b.st=='nohecho'?1:0));for(const b of c){if(done>=n)break;b.st='hecho';b.auto=1;done++}}
  else if(done>n){for(const b of [...L].reverse()){if(done<=n)break;if(b.st=='hecho'){b.st='pendiente';delete b.auto;done--}}}}
-function pstats(p){const l=(p.blocks||[]).filter(b=>!isBuf(b)),done=l.filter(b=>b.st=='hecho').length;return{done,total:l.length,pct:l.length?Math.round(100*done/l.length):null}}
-function tplBlocks(d){const wd=wdOf(d),o=db.cfg.tpl&&db.cfg.tpl.days&&db.cfg.tpl.days[wd];
- const src=o||HORARIOS.plantilla[wd].map(([t,s,m,c])=>({t,s,d:m,c}));
- return src.map((b,i)=>({id:'t'+i,t:b.t,s:b.s,d:b.d,c:b.c,n:b.n||'',st:'pendiente'}))}
+function pstats(p){const l=(p.blocks||[]).filter(b=>!isBuf(b)&&!b.dm),done=l.filter(b=>b.st=='hecho').length;return{done,total:l.length,pct:l.length?Math.round(100*done/l.length):null}}
 function getPlan(d){const p=db.plan[d];if(p){if(!p.top)p.top=['','',''];return p}return{blocks:tplBlocks(d),top:['','',''],virtual:1}}
 function ensurePlan(d){if(!db.plan[d])db.plan[d]={blocks:tplBlocks(d),top:['','','']};const p=db.plan[d];if(!p.top)p.top=['','',''];return p}
 function savePlan(d){st.undo=null;const p=db.plan[d],q=pstats(p);p.pct=q.pct;p.done=q.done;p.total=q.total;persist();window.cloud&&cloud.save('plan',d,p)}
 const mkId=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function gaps(bl){const o=[];let e=tm(HORARIOS.inicioDia);const fin=tm(HORARIOS.finDia);
+function gaps(bl,d){const o=[];let e=dayStart(d||st.pd);const fin=tm(HORARIOS.finDia);
  sortB(bl).forEach(b=>{const s=tm(b.s);if(s-e>=5&&s<=fin)o.push({s:e,len:s-e});e=Math.max(e,s+b.d)});return o}
 function pNav(n){st.pd=add(st.pd,n);st.open=null;render()}
 function pGo(d){st.pd=d;st.open=null;render()}
 function setTop(i,v){const p=ensurePlan(st.pd);p.top[i]=v.trim();savePlan(st.pd)}
 function setB(id,k,v){const p=ensurePlan(st.pd),b=p.blocks.find(x=>x.id==id);if(!b)return;
  if(k=='d'){const n=Math.round(+v);if(!(n>=1)){render();return}v=Math.min(1440,n)}
- if(k=='st'){delete p.cum;delete b.auto}b[k]=v;savePlan(st.pd);render()}
+ const oldS=b.s;
+ withSync(st.pd,()=>{if(k=='st'){delete p.cum;delete b.auto}if(v===undefined||v===null||v===false)delete b[k];else b[k]=v});
+ if(k=='s'&&b.wake&&oldS!=v)wakeFromBlock(st.pd,oldS,v);
+ savePlan(st.pd);render()}
 function durB(id,n){const p=getPlan(st.pd),b=p.blocks.find(x=>x.id==id);if(b)setB(id,'d',Math.max(1,b.d+n))}
-function mark(id){const p=ensurePlan(st.pd),b=p.blocks.find(x=>x.id==id);if(!b)return;b.st=b.st=='hecho'?'pendiente':'hecho';delete b.auto;delete p.cum;savePlan(st.pd);render()}
+function mark(id){const p=ensurePlan(st.pd),b=p.blocks.find(x=>x.id==id);if(!b)return;withSync(st.pd,()=>{b.st=b.st=='hecho'?'pendiente':'hecho';delete b.auto;delete p.cum});savePlan(st.pd);render()}
 /* ---------- Mover bloques desde aquí ---------- */
 function planMove(p,id,delta,scope){
  const bl=sortB(p.blocks),i0=bl.findIndex(x=>x.id==id);if(i0<0)return{err:'No encontré el bloque.'};
  const seq=(scope=='one'?[bl[i0]]:bl.slice(i0)).filter(b=>b.st!='hecho');
  if(!seq.length)return{err:'No hay bloques por mover: los bloques hechos no se mueven.'};
- const ini=tm(HORARIOS.inicioDia),fin=tm(HORARIOS.finDia),ch=[];let shift=delta;
+ const ini=dayStart(st.pd),fin=tm(HORARIOS.finDia),ch=[];let shift=delta;
  seq.forEach((b,i)=>{const s0=tm(b.s);
   if(shift>0&&i>0&&isBuf(b)){const nd=Math.min(b.d,Math.max(15,b.d-shift));ch.push({b,s:s0+shift,d:nd});shift-=b.d-nd} // imprevistos = colchón
   else ch.push({b,s:s0+shift,d:b.d})});
@@ -642,40 +680,45 @@ function moveHTML(id,b){const sc=st.mvScope||'all';
 function moveBar(d){const u=st.undo&&st.undo.date==d;if(d!=TODAY&&!u)return'';
  return`<div class="chips" style="margin:10px 0 0">${d==TODAY?'<button type="button" class="btn" onclick="startNow()">Empezar desde ahora</button>':''}${u?'<button type="button" class="btn" onclick="undoMove()">↶ Deshacer último movimiento</button>':''}</div>`}
 function openB(id){st.open=st.open==id?null:id;render()}
-function addB(s,len){const p=ensurePlan(st.pd),g=gaps(p.blocks)[0];
- const b={id:mkId(),t:'Nuevo bloque',s:s||hh(g?g.s:tm(HORARIOS.inicioDia)),d:len?Math.min(len,60):30,c:'otro',n:'',st:'pendiente'};
+function addB(s,len){const p=ensurePlan(st.pd),g=gaps(p.blocks,st.pd)[0];
+ const b={id:mkId(),t:'Nuevo bloque',s:s||hh(g?g.s:dayStart(st.pd)),d:len?Math.min(len,60):30,c:'otro',n:'',st:'pendiente'};
  p.blocks.push(b);st.open=b.id;savePlan(st.pd);render();const el=document.getElementById('b_'+b.id);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'})}
-function delB(id){if(!confirm('¿Eliminar este bloque?'))return;const p=ensurePlan(st.pd);p.blocks=p.blocks.filter(x=>x.id!=id);delete p.cum;st.open=null;savePlan(st.pd);render()}
+function delB(id){if(!confirm('¿Eliminar este bloque?'))return;const p=ensurePlan(st.pd);withSync(st.pd,()=>{p.blocks=p.blocks.filter(x=>x.id!=id)});delete p.cum;st.open=null;savePlan(st.pd);render()}
 function resetDay(){if(!confirm('Los bloques de este día se reemplazarán por la plantilla. Las prioridades se conservan. ¿Continuar?'))return;
- const p=ensurePlan(st.pd);p.blocks=tplBlocks(st.pd);delete p.cum;st.open=null;savePlan(st.pd);render()}
+ const p=ensurePlan(st.pd);withSync(st.pd,()=>{p.blocks=tplBlocks(st.pd)});delete p.cum;st.open=null;savePlan(st.pd);render()}
 const dayName=d=>P(d).toLocaleDateString('es',{weekday:'long'});
 function saveTpl(){const wd=wdOf(st.pd);if(!confirm('Este día quedará como la plantilla de todos los '+dayName(st.pd)+'s (se guardan los bloques sin su estado). ¿Continuar?'))return;
  const p=getPlan(st.pd),cfg=db.cfg.tpl||{days:{}};cfg.days=cfg.days||{};
- cfg.days[wd]=p.blocks.map(b=>({t:b.t,s:b.s,d:b.d,c:b.c,n:b.n||''}));db.cfg.tpl=cfg;persist();window.cloud&&cloud.save('cfg','tpl',cfg);render()}
+ cfg.days[wd]=p.blocks.filter(b=>!b.gen&&!b.dm&&!b.oid).map(b=>{const x={t:b.t,s:b.s,d:b.d,c:b.c,n:b.n||''};if(b.wake)x.wake=1;if(b.rel)x.rel=1;if(b.bed)x.bed=1;return x});db.cfg.tpl=cfg;persist();window.cloud&&cloud.save('cfg','tpl',cfg);render()}
 function restoreTpl(){const wd=wdOf(st.pd);if(!confirm('Se restaurará la plantilla base de los '+dayName(st.pd)+'s. Los días ya guardados no cambian. ¿Continuar?'))return;
  const cfg=db.cfg.tpl;if(!cfg||!cfg.days)return;delete cfg.days[wd];
  if(Object.keys(cfg.days).length){persist();window.cloud&&cloud.save('cfg','tpl',cfg)}else{delete db.cfg.tpl;persist();window.cloud&&cloud.del('cfg','tpl')}
  render()}
-function blockHTML(b,ov){const o=st.open==b.id,s0=tm(b.s),ct=catOf(b.c),stt=ST[b.st]?b.st:'pendiente';
- let h=`<div class="blk s-${stt}" id="b_${b.id}" style="--cc:${ct.col}"><div class="bm"><div class="bt" onclick="openB('${b.id}')"><div class="bh">${ft(s0)} – ${ft(s0+b.d)}${ov?' · <b class="wr">⚠ se cruza</b>':''}</div><div class="bn">${esc(b.t)}${stt!='pendiente'?`<span class="bdg">${ST[stt]}</span>`:''}</div><div class="bh">${dur(b.d)} · ${esc(ct.n)}${b.n?' · '+esc(b.n.length>40?b.n.slice(0,40)+'…':b.n):''}</div></div><div class="ba"><button class="ib${stt=='hecho'?' ok':''}" onclick="mark('${b.id}')" aria-label="Marcar como hecho"><b>✓</b><small>Hecho</small></button><button class="ib" onclick="openMove('${b.id}')" aria-label="Mover desde aquí"><b>⏭</b><small>Mover</small></button></div></div>`;
+function blockHTML(b,ov){const o=st.open==b.id,s0=tm(b.s),ct=catOf(b.c),stt=ST[b.st]?b.st:'pendiente',cc=blkCol(b);
+ let h=`<div class="blk s-${stt}" id="b_${b.id}" style="--cc:${cc}"><div class="bm"><div class="bt" onclick="openB('${b.id}')"><div class="bh">${ft(s0)} – ${ft(s0+b.d)}${ov?' · <b class="wr">⚠ se cruza</b>':''}</div><div class="bn">${esc(b.t)}${stt!='pendiente'?`<span class="bdg">${ST[stt]}</span>`:''}</div><div class="bh">${dur(b.d)} · ${esc(ct.n)}${b.n?' · '+esc(b.n.length>40?b.n.slice(0,40)+'…':b.n):''}</div></div><div class="ba"><button class="ib${stt=='hecho'?' ok':''}" onclick="mark('${b.id}')" aria-label="Marcar como hecho"><b>✓</b><small>Hecho</small></button><button class="ib" onclick="openMove('${b.id}')" aria-label="Mover desde aquí"><b>⏭</b><small>Mover</small></button></div></div>`;
  if(o){const id=b.id;
   h+=`<div class="pn"><label>Título<input type="text" value="${qa(b.t)}" onchange="setB('${id}','t',this.value.trim()||'Bloque')"></label>`
   +`<div class="row"><label>Inicio<input type="time" value="${b.s}" onchange="if(this.value)setB('${id}','s',this.value)"></label><label style="min-width:210px">Duración (min)<div class="stp"><button type="button" class="btn" onclick="durB('${id}',-15)" aria-label="Menos 15 minutos">−15</button><input type="number" inputmode="numeric" min="1" step="1" value="${b.d}" onchange="setB('${id}','d',this.value)"><button type="button" class="btn" onclick="durB('${id}',15)" aria-label="Más 15 minutos">+15</button></div></label></div>`
+  +(b.oid?`<label>Hice</label><div class="chips">${[15,30,45].map(n=>`<button type="button" class="chp" onclick="hice('${id}',${n})">${n}</button>`).join('')}<button type="button" class="chp" onclick="hice('${id}','all')">todo</button></div>`:'')
   +`<label>Categoría</label><div class="chips">${catList().map(c=>`<button type="button" class="chp${ct.id==c.id?' on':''}" style="border-left:6px solid ${c.col}" onclick="setB('${id}','c','${c.id}')">${esc(c.n)}</button>`).join('')}<button type="button" class="chp" onclick="openCats()">＋ Nueva categoría</button></div>`
   +`<label>Nota (opcional)<textarea rows="2" onchange="setB('${id}','n',this.value.trim())">${esc(b.n||'')}</textarea></label>`
+  +`<label class="sw"><input type="checkbox"${b.rel?' checked':''} onchange="setB('${id}','rel',this.checked?1:null)"><span>Ligado a mi hora de levantarme</span></label>`
   +moveHTML(id,b)
   +`<label>Estado</label><div class="seg">${Object.keys(ST).map(k2=>`<button type="button" class="${stt==k2?'on':''}" onclick="setB('${id}','st','${k2}')">${ST[k2]}</button>`).join('')}</div>`
   +`<div class="acts"><button class="btn" onclick="delB('${id}')">Eliminar bloque</button><button class="btn" onclick="openB('${id}')">Cerrar</button></div></div>`}
  return h+'</div>'}
 function planView(){const d=st.pd,p=getPlan(d),bl=sortB(p.blocks),q=pstats(p),ef=p.cum!=null?p.cum:q.pct,tg=relTag(d),wd=wdOf(d),edited=!!(db.cfg.tpl&&db.cfg.tpl.days&&db.cfg.tpl.days[wd]);
- const ini=tm(HORARIOS.inicioDia),fin=tm(HORARIOS.finDia),tot=fin-ini,ib=idealBed(d),bb=bl.filter(b=>/acostar/i.test(b.t)).pop(),wn=tm(wakeFor(add(d,1)));
- let h=weekCard(TODAY,true)+`<div class="card"><div class="nav"><button class="btn" aria-label="Día anterior" onclick="pNav(-1)">‹</button><strong>${P(d).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${tg?'<small class="mu" style="display:block;font-weight:400">'+tg+'</small>':''}</strong><button class="btn" aria-label="Día siguiente" onclick="pNav(1)">›</button></div>`;
+ const ini=dayStart(d),fin=tm(HORARIOS.finDia),tot=Math.max(60,fin-ini),ib=idealBed(d),bb=bl.filter(b=>/acostar/i.test(b.t)).pop(),wi=wakeInfo(add(d,1)),wn=tm(wi.t);
+ let h=wizardHTML()+weekCard(TODAY,true)+monthCard()+`<div class="card"><div class="nav"><button class="btn" aria-label="Día anterior" onclick="pNav(-1)">‹</button><strong>${P(d).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${tg?'<small class="mu" style="display:block;font-weight:400">'+tg+'</small>':''}</strong><button class="btn" aria-label="Día siguiente" onclick="pNav(1)">›</button></div>`;
+ if(st.flash)h+=`<p class="ok">${st.flash}</p>`;
  h+=`<div class="tabs"><button class="${d==TODAY?'on':''}" onclick="pGo('${TODAY}')">Hoy</button><button class="${d==add(TODAY,1)?'on':''}" onclick="pGo('${add(TODAY,1)}')">Mañana</button></div>`;
  h+=`<input type="date" aria-label="Ir a una fecha" style="margin-top:8px" value="${d}" onchange="if(this.value)pGo(this.value)">`;
+ h+=wakeLine(d);
  h+=`<h3>3 prioridades de ${d==add(TODAY,1)?'mañana':d==TODAY?'hoy':'este día'}</h3>`+[0,1,2].map(i=>`<input type="text" class="pr" placeholder="${i+1}. Lo más importante" value="${qa(p.top[i]||'')}" onchange="setTop(${i},this.value)">`).join('');
- h+=`<div class="stats" style="margin-top:14px"><div class="stat"><span>Cumplimiento</span><b>${ef==null?'—':ef+' %'}</b><span>${q.done} de ${q.total} bloques${p.cum!=null?' · indicado en el cierre':''}</span></div><div class="stat"><span>Hora ideal para acostarte</span><b>${ft(ib)}</b><span>${dur(metaS()*60)} de sueño</span></div></div>`;
- h+=`<p class="mu" style="margin-top:0">Para levantarte el ${dayName(add(d,1))} a las ${ft(wn)} y dormir ${dur(metaS()*60)}, acuéstate a las ${ft(ib)}.${bb?' Con tu plan (acostarte a las '+ft(tm(bb.s))+') dormirías '+hm(((wn-tm(bb.s))%1440+1440)%1440/60)+'.':''}</p>`;
- h+=`<div class="dbar">${bl.map(b=>{const s=Math.max(ini,tm(b.s)),e=Math.min(fin,tm(b.s)+b.d);return e>s?`<i style="left:${(s-ini)/tot*100}%;width:${(e-s)/tot*100}%;--cc:${catOf(b.c).col}"></i>`:''}).join('')}</div><div class="dax"><span>${ft(ini)}</span><span>${ft(fin)}</span></div>`;
+ h+=`<div class="stats" style="margin-top:14px"><div class="stat"><span>Cumplimiento</span><b>${ef==null?'—':ef+' %'}</b><span>${q.done} de ${q.total} bloques${p.cum!=null?' · indicado en el cierre':''}</span></div><div class="stat"><span>${wi.any?'Hora tope para acostarte':'Hora ideal para acostarte'}</span><b>${ft(ib)}</b><span>${wi.any?'sin hora fija':dur(Math.round(metaS()*60))+' de sueño'}</span></div></div>`;
+ h+=`<p class="mu" style="margin-top:0">${wi.any?'Sin hora fija: acuéstate antes de las '+ft(ib)+'.':'Para levantarte el '+dayName(add(d,1))+' a las '+ft(wn)+' y dormir '+dur(Math.round(metaS()*60))+', acuéstate a las '+ft(ib)+'.'+(bb?' Con tu plan (acostarte a las '+ft(tm(bb.s))+') dormirías '+hm(((wn-tm(bb.s))%1440+1440)%1440/60)+'.':'')}</p>`;
+ h+=dmStrip(d,p);
+ h+=`<div class="dbar">${bl.map(b=>{const s=Math.max(ini,tm(b.s)),e=Math.min(fin,tm(b.s)+b.d);return e>s?`<i style="left:${(s-ini)/tot*100}%;width:${(e-s)/tot*100}%;--cc:${blkCol(b)}"></i>`:''}).join('')}</div><div class="dax"><span>${ft(ini)}</span><span>${ft(fin)}</span></div>`;
  if(p.virtual)h+=`<p class="mu">Plan precargado con la plantilla ${edited?'(editada) ':''}del ${dayName(d)}. Se guarda cuando tocas un bloque o escribes una prioridad.</p>`;
  h+=moveBar(d);
  let end=0;
@@ -683,6 +726,7 @@ function planView(){const d=st.pd,p=getPlan(d),bl=sortB(p.blocks),q=pstats(p),ef
   if(i>0&&s0-end>=5&&s0<=fin)h+=`<div class="gap" onclick="addB('${hh(end)}',${s0-end})">Libre ${dur(s0-end)} · tocar para agregar</div>`;
   h+=blockHTML(b,i>0&&s0<end);end=Math.max(end,s0+b.d)});
  h+=`<div class="acts"><button class="btn pri lg" onclick="addB()">+ Agregar bloque</button></div>`;
+ h+=`<div class="chips"><button type="button" class="btn" onclick="pwOpen()">Planear semana</button><button type="button" class="btn" onclick="pwRegen()">Regenerar lo pendiente</button></div>`;
  h+=`<h3>Plantilla del ${dayName(d)}${edited?' (editada)':''}</h3><div class="chips"><button class="btn" onclick="resetDay()">Restablecer este día</button><button class="btn" onclick="saveTpl()">Guardar este día como plantilla</button>${edited?'<button class="btn" onclick="restoreTpl()">Restaurar plantilla base</button>':''}</div>`;
  h+=catsPanel();
  return h+'</div>'}
@@ -755,8 +799,8 @@ function crossView(){const v=st.xv,per=xPeriods(v),act=xActive(),vis=act.filter(
   act.forEach(S=>{const a=ds.map(d=>xVal(S.k,d)).filter(x=>x!=null);p.v[S.k]=a.length?a.reduce((x,y)=>x+y,0)/a.length:null});
   p.im={si:0,no:0,na:0};ds.forEach(d=>{const e=db.plan[d];if(e&&e.imp&&p.im[e.imp]!=null)p.im[e.imp]++})});
  st.xd=per;
- const NZ={sleep:v=>v/metaS()*100,sleepq:v=>v*10,sleepa:v=>v,med:v=>v/goals().medMin*100,cy:v=>v/(goals().bikeMin||60)*100,food:v=>v*10,mood:v=>v*10,plan:v=>v,lost:v=>(1-Math.min(Math.max(v,0),LOST_MAX)/LOST_MAX)*100}; // % de cada serie: sueño 100 % = meta; tiempo perdido invertido (0 min = 100 %)
- const U={sleep:v=>hm(v),sleepq:v=>r1(v)+' / 10',sleepa:v=>Math.round(v)+' %',med:v=>Math.round(v)+' min',cy:v=>Math.round(v)+' min',food:v=>r1(v)+' / 10',lost:v=>fmtS('lost',v),mood:v=>r1(v)+' / 10',plan:v=>Math.round(v)+' %'};
+ const NZ={sleep:v=>v/metaS()*100,sleepq:v=>v*10,sleepa:v=>v,med:v=>v/goals().medMin*100,cy:v=>v/(goals().bikeMin||60)*100,bedok:v=>v,food:v=>v*10,mood:v=>v*10,plan:v=>v,lost:v=>(1-Math.min(Math.max(v,0),LOST_MAX)/LOST_MAX)*100}; // % de cada serie: sueño 100 % = meta; tiempo perdido invertido (0 min = 100 %)
+ const U={sleep:v=>hm(v),sleepq:v=>r1(v)+' / 10',sleepa:v=>Math.round(v)+' %',med:v=>Math.round(v)+' min',cy:v=>Math.round(v)+' min',food:v=>r1(v)+' / 10',lost:v=>fmtS('lost',v),mood:v=>r1(v)+' / 10',plan:v=>Math.round(v)+' %',bedok:v=>v>=100?'a tiempo':Math.round((100-v)*1.2)+' min tarde'};
  st.xu=U;
  const n=per.length,wide=n>1&&(n-1)*XSP>700;XW=wide?XL+XR+(n-1)*XSP:600;
  const H=290,T=14,B=46,X=i=>XL+(n==1?(XW-XL-XR)/2:(XW-XL-XR)*i/(n-1)),Y=p=>T+(H-T-B)*(1-p/XMAX);
@@ -783,7 +827,7 @@ function crossView(){const v=st.xv,per=xPeriods(v),act=xActive(),vis=act.filter(
   pts.forEach(q=>s+=`<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${hi?rd+1.2:rd}" fill="${S.c}" opacity="${op}"><title>${q.t} · ${S.n}: ${U[S.k](q.v)}</title></circle>`)});
  s+='</svg>';
  h+=`<div id="xwrap" style="overflow-x:auto">${s}</div><div class="xtip" id="xtip"><span class="mu">Toca o desliza sobre la gráfica para ver los valores reales de cada punto.</span></div>`;
- h+=`<p class="mu">Cada serie se muestra como % de su meta (100 % = meta). Sueño: cantidad con 100 % = ${dur(Math.round(metaS()*60))} (la escala llega a 130 %, ${hm(metaS()*1.3)}); calidad = puntaje × 10 %; promedio = (cantidad topada en 100 % + calidad) / 2. Los días sin calidad quedan sin dato en calidad y promedio. Meditación: 100 % = ${goals().medMin} min. Cicla: 100 % = ${goals().bikeMin} min. Alimentación y ánimo: 10 / 10 = 100 %. Cumplimiento: 100 % = 100 %. Tiempo perdido va invertido: 0 min = 100 % (arriba) y ${LOST_MAX/60} h o más = 0 %.</p>`;
+ h+=`<p class="mu">Cada serie se muestra como % de su meta (100 % = meta). Sueño: cantidad con 100 % = ${dur(Math.round(metaS()*60))} (la escala llega a 130 %, ${hm(metaS()*1.3)}); calidad = puntaje × 10 %; promedio = (cantidad topada en 100 % + calidad) / 2. Los días sin calidad quedan sin dato en calidad y promedio. Meditación: 100 % = ${goals().medMin} min. Cicla: 100 % = ${goals().bikeMin} min. Alimentación y ánimo: 10 / 10 = 100 %. Cumplimiento: 100 % = 100 %. Acostarme a tiempo: 100 % = a la hora ideal o antes; baja hasta 0 % con 2 h de retraso. Tiempo perdido va invertido: 0 min = 100 % (arriba) y ${LOST_MAX/60} h o más = 0 %.</p>`;
  h+=`<p class="mu">Fila “Imp.”: <b style="color:#2f9e44">✓</b> si hiciste lo más importante del día, <b style="color:#e03131">✗</b> si no lo hiciste, y vacío si no tenías nada importante.${v=='weeks'||v=='month'?' En semanas y meses se cuenta cuántos ✓ y ✗ hubo.':''}</p></div>`;
  return h}
 function xTip(ev){const sv=document.getElementById('xsvg'),per=st.xd;if(!sv||!per||!per.length)return;
@@ -796,13 +840,13 @@ function xTip(ev){const sv=document.getElementById('xsvg'),per=st.xd;if(!sv||!pe
 /* =====================================================================
    METAS (cfg_goals): tarjeta en la pestaña Sueño
    ===================================================================== */
-const GR={bikeMin:[5,600,'La meta de cicla debe estar entre 5 y 600 minutos.'],sleepH:[7,12,'La meta de sueño debe estar entre 7 y 12 horas.'],medMin:[1,240,'La meta de meditación debe estar entre 1 y 240 minutos.'],lateMin:[0,180,'Los minutos de tolerancia deben estar entre 0 y 180.'],lowSleepH:[3,12,'Las horas de una noche corta deben estar entre 3 y 12.'],lowSleepRun:[1,7,'Las noches seguidas deben estar entre 1 y 7.']};
+const GR={sbMin:[30,360,'El aviso de sueño debe estar entre 30 y 360 minutos.'],blkMin:[15,240,'El bloque por defecto debe estar entre 15 y 240 minutos.'],bikeMin:[5,600,'La meta de cicla debe estar entre 5 y 600 minutos.'],sleepH:[7,12,'La meta de sueño debe estar entre 7 y 12 horas.'],medMin:[1,240,'La meta de meditación debe estar entre 1 y 240 minutos.'],lateMin:[0,180,'Los minutos de tolerancia deben estar entre 0 y 180.'],lowSleepH:[3,12,'Las horas de una noche corta deben estar entre 3 y 12.'],lowSleepRun:[1,7,'Las noches seguidas deben estar entre 1 y 7.']};
 function goalSet(k,v){const r=GR[k],n=+v;if(v===''||!isFinite(n)||n<r[0]||n>r[1]){alert(r[2]);return render()}
  const g={...goals()};g[k]=(k=='sleepH'||k=='lowSleepH')?Math.round(n*4)/4:Math.round(n);
  db.cfg.goals=g;persist();window.cloud&&cloud.save('cfg','goals',g);render()}
 function goalsCard(){const g=goals();
  return`<div class="card"><label style="margin-top:0">Meta de sueño (h)<input type="number" inputmode="decimal" min="7" max="12" step="0.25" value="${metaS()}" onchange="goalSet('sleepH',this.value)"></label><p class="mu" style="margin:4px 0 0">Define los colores, la hora ideal para acostarte y la escala de Cruces.</p>`
- +`<details><summary>Otras metas y alertas</summary><div class="row"><label>Meditación (min al día)<input type="number" inputmode="numeric" min="1" value="${g.medMin}" onchange="goalSet('medMin',this.value)"></label><label>Trasnochada: más de (min)<input type="number" inputmode="numeric" min="0" value="${g.lateMin}" onchange="goalSet('lateMin',this.value)"></label></div><div class="row"><label>Noche corta: menos de (h)<input type="number" inputmode="decimal" step="0.25" value="${g.lowSleepH}" onchange="goalSet('lowSleepH',this.value)"></label><label>Avisar tras (noches seguidas)<input type="number" inputmode="numeric" min="1" value="${g.lowSleepRun}" onchange="goalSet('lowSleepRun',this.value)"></label></div></details></div>`}
+ +`<details><summary>Otras metas y alertas</summary><div class="row"><label>Meditación (min al día)<input type="number" inputmode="numeric" min="1" value="${g.medMin}" onchange="goalSet('medMin',this.value)"></label><label>Trasnochada: más de (min)<input type="number" inputmode="numeric" min="0" value="${g.lateMin}" onchange="goalSet('lateMin',this.value)"></label></div><div class="row"><label>Noche corta: menos de (h)<input type="number" inputmode="decimal" step="0.25" value="${g.lowSleepH}" onchange="goalSet('lowSleepH',this.value)"></label><label>Avisar tras (noches seguidas)<input type="number" inputmode="numeric" min="1" value="${g.lowSleepRun}" onchange="goalSet('lowSleepRun',this.value)"></label></div><div class="row"><label>Aviso de sueño: antes de acostarme (min)<input type="number" inputmode="numeric" min="30" max="360" value="${g.sbMin}" onchange="goalSet('sbMin',this.value)"></label><label>Bloque por defecto (min)<input type="number" inputmode="numeric" min="15" max="240" step="5" value="${g.blkMin}" onchange="goalSet('blkMin',this.value)"></label></div><div class="row"><label>Hora tope para acostarme si levantarme es libre<input type="time" value="${capGen()}" onchange="wakeCapSet(this.value)"></label></div></details></div>`}
 
 /* =====================================================================
    PESTAÑA METAS
@@ -837,7 +881,7 @@ const objActive=(o,d)=>!o.done&&o.start<=d&&d<=o.end;
 const fmtQ=(o,x)=>o.mode=='dias'?r1(x)+(r1(x)==1?' día':' días'):dur(Math.round(x*60));
 /* semanas (lunes a domingo) que quedan hasta el final del objetivo, mínimo 1 */
 function weeksLeft(o,ref){const a=ref<o.start?o.start:ref,e=o.end<a?a:o.end;return Math.max(1,Math.round(dd(mon(a),mon(e))/7)+1)}
-const objPace=(o,ref)=>Math.max(0,objTarget(o)-objDone(o))/weeksLeft(o,ref||TODAY); // ritmo semanal recalculado: nunca negativo
+const objPace=(o,ref)=>objWeekTotal(o,mon(ref||TODAY)); // ritmo semanal recalculado: nunca negativo
 const paceTxt=(o,p)=>o.mode=='dias'?r1(p)+' d/sem':dur(Math.round(p*60))+'/sem';
 function objExpected(o,d){const n=dd(o.start,o.end)+1,e=Math.min(n,Math.max(0,dd(o.start,d)+1));return objTarget(o)*e/n}
 function objState(o){const T=objTarget(o),dn=objDone(o);
@@ -916,14 +960,15 @@ function gNewMeta(){st.gf={k:'meta',v:{n:'',col:PAL8[metasRaw().length%8],start:
 function gEditMeta(id){const m=metasRaw().find(x=>x.id==id);if(!m)return;st.gf={k:'meta',mid:id,v:{n:m.n,col:HEX.test(m.col||'')?m.col:PAL8[0],start:m.start,end:m.end,total:m.total==null?'':String(m.total)}};gScroll()}
 function gNewObj(mid){const m=metasList().find(x=>x.id==mid);if(!m)return;let s0=m.start;
  if(m.objs.length){const mx=m.objs.reduce((a,o)=>o.end>a?o.end:a,m.start);s0=add(mx,1)>m.end?m.end:add(mx,1)}
- st.gf={k:'obj',mid,v:{n:'',col:null,mode:'hrs',start:s0,end:add(s0,6),target:'',cat:'',dif:null,hito:'',ctr:''}};gScroll()}
+ st.gf={k:'obj',mid,v:{n:'',col:null,mode:'hrs',start:s0,end:add(s0,6),target:'',cat:'',dif:null,hito:'',ctr:'',blk:'',at:'',days:[]}};gScroll()}
 function gEditObj(mid,oid){const m=metasRaw().find(x=>x.id==mid),o=m&&(m.objs||[]).find(x=>x.id==oid);if(!o)return;
- st.gf={k:'obj',mid,oid,v:{n:o.n,col:HEX.test(o.col||'')?o.col:null,mode:o.mode=='dias'?'dias':'hrs',start:o.start,end:o.end,target:String(o.target==null?'':o.target),cat:o.cat||'',dif:o.dif||null,hito:o.hito||'',ctr:o.ctr||''}};gScroll()}
+ st.gf={k:'obj',mid,oid,v:{n:o.n,col:HEX.test(o.col||'')?o.col:null,mode:o.mode=='dias'?'dias':'hrs',start:o.start,end:o.end,target:String(o.target==null?'':o.target),cat:o.cat||'',dif:o.dif||null,hito:o.hito||'',ctr:o.ctr||'',blk:o.blk?String(o.blk):'',at:o.at||'',days:Array.isArray(o.days)?o.days.slice():[]}};gScroll()}
 function gImportOld(){const used=new Set(metasList().flatMap(m=>m.objs.map(o=>o.id))),pre=weekGoals().filter(g=>!used.has(g.id)).map(g=>({...g})),s0=mon(TODAY);
  st.gf={k:'meta',pre,v:{n:'Metas semanales (antiguas)',col:PAL8[metasRaw().length%8],start:s0,end:add(s0,55),total:''}};gScroll()}
 function gv(k,v){st.gf.v[k]=v;if(k=='start'||k=='end'||k=='target')gHint()}
 function gCol(c){st.gf.v.col=c;render()}
 function gMode(m){st.gf.v.mode=m;render()}
+function gDays(n){const a=st.gf.v.days||[];st.gf.v.days=a.includes(n)?a.filter(x=>x!=n):[...a,n];render()}
 function gDif(n){st.gf.v.dif=st.gf.v.dif==n?null:n;render()}
 function gCat(el){if(el.value=='__new'){openCats();return}gv('cat',el.value)}
 function gCancel(){st.gf=null;render()}
@@ -942,7 +987,9 @@ function gForm(){const f=st.gf,v=f.v,isM=f.k=='meta';
   h+=`<label>Categoría del calendario (opcional)<select onchange="gCat(this)"><option value="">Sin categoría</option>${catList().map(c=>`<option value="${qa(c.id)}"${v.cat==c.id?' selected':''}>${esc(c.n)}</option>`).join('')}<option value="__new">＋ Crear categoría nueva…</option></select></label>`;
   h+=`<label>Dificultad (opcional)</label><div class="chips">${[1,2,3].map(n=>`<button type="button" class="chp${v.dif==n?' on':''}" onclick="gDif(${n})">${n}</button>`).join('')}</div>`;
   h+=`<label>Hito (opcional)<input type="text" maxlength="60" placeholder="Ej. hasta el ejercicio 40" value="${qa(v.hito)}" oninput="gv('hito',this.value)"></label>`;
-  h+=`<label>Contador diario extra (opcional)<input type="text" maxlength="30" placeholder="Ej. Clientes nuevos" value="${qa(v.ctr)}" oninput="gv('ctr',this.value)"></label><p class="mu" style="margin:4px 0 0">Si lo escribes, el Cierre pedirá un número cada día.</p>`}
+  h+=`<label>Contador diario extra (opcional)<input type="text" maxlength="30" placeholder="Ej. Clientes nuevos" value="${qa(v.ctr)}" oninput="gv('ctr',this.value)"></label><p class="mu" style="margin:4px 0 0">Si lo escribes, el Cierre pedirá un número cada día.</p>`;
+  h+=`<label>Días en que quiero trabajarlo (opcional)</label><div class="chips">${[[1,'L'],[2,'M'],[3,'X'],[4,'J'],[5,'V'],[6,'S'],[0,'D']].map(([n,l])=>`<button type="button" class="chp${(v.days||[]).includes(n)?' on':''}" onclick="gDays(${n})" aria-label="${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][n]}">${l}</button>`).join('')}</div><p class="mu" style="margin:4px 0 0">Si no eliges ninguno, se usan todos los días.</p>`;
+  if(v.mode!='dias')h+=`<div class="row"><label>Bloque (min, opcional)<input type="number" inputmode="numeric" min="15" step="5" placeholder="${goals().blkMin}" value="${qa(v.blk)}" oninput="gv('blk',this.value)"></label><label>Hora preferida (opcional)<input type="time" value="${qa(v.at)}" oninput="gv('at',this.value)"></label></div>`}
  if(f.pre&&f.pre.length)h+=`<p class="mu">Se crearán estos objetivos con los mismos ids de tus metas semanales, para que sus minutos ya guardados sigan contando: <b>${f.pre.map(g=>esc(g.n)).join(', ')}</b>. El objetivo es el valor semanal × las semanas del periodo (se puede editar después). No se borra nada de lo antiguo.</p>`;
  h+=`<div class="acts"><button type="button" class="btn pri" onclick="gSave()">Guardar</button><button type="button" class="btn" onclick="gCancel()">Cancelar</button>${isM&&f.mid?'<button type="button" class="btn" onclick="gDelMeta()">Borrar meta</button>':''}</div></div>`;
  setTimeout(gHint,0);return h}
@@ -966,7 +1013,7 @@ function gSave(){const f=st.gf,v=f.v,n=String(v.n||'').trim();
   metasMut(it=>{const m=it.find(x=>x.id==f.mid);if(!m)return;m.objs=m.objs||[];let o=m.objs.find(x=>x.id==f.oid);
    if(!o){o={id:newId('o')};m.objs.push(o)}
    Object.assign(o,{n,col:HEX.test(v.col||'')?v.col:PAL8[(m.objs.length-1)%8],mode:v.mode,start:v.start,end:v.end,target:t});
-   const opt=(k,x)=>{if(x)o[k]=x;else delete o[k]};opt('cat',v.cat);opt('dif',v.dif);opt('hito',String(v.hito||'').trim());opt('ctr',String(v.ctr||'').trim())})}
+   const opt=(k,x)=>{if(x)o[k]=x;else delete o[k]};opt('cat',v.cat);opt('dif',v.dif);opt('hito',String(v.hito||'').trim());opt('ctr',String(v.ctr||'').trim());opt('blk',+v.blk>=15?Math.round(+v.blk):0);opt('at',okT(v.at)?v.at:'');if((v.days||[]).length)o.days=[...v.days].sort((a,b)=>a-b);else delete o.days})}
  st.gf=null;render()}
 
 /* ---- Cicla: panel en Metas (registro en cy_AAAA-MM-DD → {min,km,uni}) ---- */
@@ -980,14 +1027,15 @@ function cyPanel(){const ks=Object.keys(db.cy).filter(okD),w0=mon(TODAY),m0=TODA
 function weekObjs(wm){const sun=add(wm,6),o=[];metasList().forEach(m=>{if(m.arch)return;m.objs.forEach(x=>{if(!x.done&&x.start<=sun&&x.end>=wm)o.push({m,o:x})})});
  return o.sort((a,b)=>a.o.end<b.o.end?-1:a.o.end>b.o.end?1:0).slice(0,5)}
 function objWeek(o,wm){const sun=add(wm,6),a=o.start>wm?o.start:wm,before=objUnits(o,objDoneBetween(o,o.start,add(wm,-1))),inw=objUnits(o,objDoneBetween(o,a,sun));
- return{inw,pace:Math.max(0,objTarget(o)-before)/weeksLeft(o,wm)}}
-function weekCard(ref,edit){const w=weekDays(ref),wm=w[0],ds=w.filter(x=>x<=TODAY),ob=weekObjs(wm);
+ return{inw,pace:sun<TODAY?Math.max(0,objTarget(o)-before)/weeksLeft(o,wm):objWeekTotal(o,wm)}}
+function weekCard(ref,edit,ttl){const w=weekDays(ref),wm=w[0],ds=w.filter(x=>x<=TODAY),ob=weekObjs(wm);
  const sa=mean(ds.map(x=>val('sleep',x)).filter(v=>v!=null)),pa=mean(ds.map(x=>val('plan',x)).filter(v=>v!=null));
  const md=ds.reduce((a,x)=>a+((db.med[x]&&+db.med[x].min)||0),0),late=ds.filter(lateDay),sr=late.filter(x=>db.sleep[x].why=='sinrazon').length;
  const cy=ds.reduce((a,x)=>{const e=db.cy[x];return e?{m:a.m+(+e.min||0),k:a.k+(+e.km||0)}:a},{m:0,k:0});
- let h=`<div class="card"><div class="dh2"><h3 style="margin:0">Esta semana</h3><span class="mu">${fs(w[0])} – ${fs(w[6])}</span></div>`;
+ let h=`<div class="card"><div class="dh2"><h3 style="margin:0">${esc(ttl||'Esta semana')}</h3><span class="mu">${fs(w[0])} – ${fs(w[6])}</span></div>`;
  h+=ob.length?ob.map(({m,o})=>{const k=objCol(o),r=objWeek(o,wm),dias=o.mode=='dias',p=r.pace>0?Math.min(100,Math.round(r.inw/r.pace*100)):(r.inw>0?100:0);
   return`<div style="margin-top:10px"><div class="dh2"><b style="text-transform:none"><i class="dotc" style="background:${k}"></i>${esc(o.n)}</b><span>${dias?r1(r.inw)+' de '+Math.ceil(r.pace-1e-9)+' días':dur(Math.round(r.inw*60))+' / '+dur(Math.round(r.pace*60))}</span></div><div class="pbar"><i style="width:${p}%;background:${k}"></i></div></div>`}).join(''):'<p class="mu" style="margin:10px 0 0">No hay objetivos activos esta semana. Puedes crearlos en la pestaña Metas.</p>';
+ {const bc=ob.reduce((a,{o})=>{const x=blkCount(o.id,wm,add(wm,6));return{n:a.n+x.n,h:a.h+x.h}},{n:0,h:0});if(bc.n)h+=`<p class="mu" style="margin:10px 0 0">Bloques: ${bc.h} de ${bc.n} hechos</p>`}
  h+=`<div class="stats" style="margin-top:12px"><div class="stat"><span>Sueño medio</span><b>${sa==null?'—':hm(sa)}</b><span>meta ${hm(metaS())}</span></div><div class="stat"><span>Trasnochadas</span><b>${late.length}</b><span>${sr} sin razón</span></div><div class="stat"><span>Meditación</span><b>${dur(md)}</b><span>en la semana</span></div><div class="stat"><span>Qué tanto elegí mi día</span><b>${pa==null?'—':Math.round(pa)+' %'}</b><span>promedio</span></div><div class="stat"><span>Cicla</span><b>${dur(Math.round(cy.m))}</b><span>${r1(cy.k)} km</span></div></div>`;
  /* Lo que sí funcionó: calculado, no se guarda */
  const it=[];let best=null;
@@ -1012,7 +1060,8 @@ const XS=[
  {k:'mood',n:'Ánimo',c:'#d6336c'},
  {k:'plan',n:'Cumplimiento',c:'#0c8599'},
  {k:'med',n:'Meditación',c:'#f59f00'},
- {k:'cy',n:'Cicla',c:'#b5651d'}
+ {k:'cy',n:'Cicla',c:'#b5651d'},
+ {k:'bedok',n:'Acostarme a tiempo',c:'#66a80f'}
 ];
 const SMODES=[['cant','Cantidad'],['cal','Calidad'],['prom','Promedio'],['amb','Ambas']];
 const sleepMode=()=>{try{const m=localStorage.getItem('bit_sleepmode');return SMODES.some(x=>x[0]==m)?m:'cant'}catch(e){return'cant'}};
@@ -1025,6 +1074,7 @@ function xVal(k,d){
  if(k=='sleepa'){const a=val('sleep',d),e=db.sleep[d];if(a==null||!e||e.q==null)return null;return(Math.min(a/metaS()*100,100)+e.q*10)/2}
  if(k=='med'){const e=db.med[d];return e&&e.min!=null?+e.min:null}
  if(k=='cy'){const e=db.cy[d];return e&&e.min!=null?+e.min:null}
+ if(k=='bedok'){const r=sleepPlan(d);if(!r||r.bd==null)return null;return r.bd<=0?100:Math.max(0,100*(1-r.bd/120))}
  return val(k,d)}
 function xFirst(){let f=null;['sleep','food','lost','mood','plan','med','cy'].forEach(k=>Object.keys(db[k]||{}).forEach(d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=TODAY&&(!f||d<f)&&xVal(k,d)!=null)f=d}));return f}
 
@@ -1051,6 +1101,9 @@ function aiSummary(L,full){const g=goals(),pk=f=>L.map(f).filter(v=>v!=null);
  o.push('- Calidad del sueño: '+(qq.length?'media '+r1(mean(qq))+' / 10 ('+qq.length+' registros)':'sin datos'));
  o.push('- Trasnochadas (acostarme más de '+g.lateMin+' min después de la hora ideal): '+late.length+(late.length?' (evento '+w('evento')+', sin razón '+w('sinrazon')+', otro '+w('otro')+', sin motivo indicado '+(late.length-w('evento')-w('sinrazon')-w('otro'))+')':''));
  o.push('- Alimentación: '+(fo.length?'media '+r1(mean(fo))+' / 10':'sin datos'));
+ {const sp=L.map(sleepPlan).filter(Boolean),wd=sp.filter(x=>x.wd!=null),bd=sp.filter(x=>x.bd!=null);
+  o.push('- Levantarme dentro de ±15 min de lo planeado: '+(wd.length?wd.filter(x=>Math.abs(x.wd)<=15).length+' de '+wd.length+' días':'sin datos'));
+  o.push('- Acostarme a tiempo (hora ideal o hasta 15 min después): '+(bd.length?bd.filter(x=>x.bd<=15).length+' de '+bd.length+' noches':'sin datos'))}
  o.push('- Tiempo perdido: '+(lo.length?'media '+Math.round(mean(lo))+' min por día registrado; '+lo.filter(v=>v>60).length+' días sobre 60 min':'sin datos'));
  o.push('- Ánimo: '+(mo.length?'media '+r1(mean(mo))+' / 10':'sin datos'));
  o.push('- Meditación: '+(me.length?'total '+me.reduce((a,b)=>a+b,0)+' min; media '+Math.round(mean(me))+' min por día registrado (meta '+g.medMin+' min)':'sin datos'));
@@ -1059,9 +1112,9 @@ function aiSummary(L,full){const g=goals(),pk=f=>L.map(f).filter(v=>v!=null);
  o.push('- Cicla: '+(cyl.length?'total '+Math.round(cm)+' min y '+r1(ck)+' km en '+cn+' días montados; '+cyl.filter(e=>e.uni).length+' veces a la U':'sin datos'));
  if(full)o.push(...aiObjSummary());
  return o}
-function aiObjSummary(){const o=[],ML=metasList();if(!ML.length)return o;o.push('- Metas grandes y objetivos (a fecha de hoy, '+TODAY+'):');
+function aiObjSummary(){const o=[],ML=metasList();if(!ML.length)return o;const w0=mon(TODAY),a14=add(TODAY,-13);o.push('- Metas grandes y objetivos (a fecha de hoy, '+TODAY+'):');
  ML.forEach(m=>{const ms=metaStats(m);o.push('  - '+m.n+(m.arch?' (archivada)':'')+' ('+m.start+' al '+m.end+'): '+r1(ms.h)+' h / '+r1(ms.tot)+' h'+(ms.auto?' (suma de objetivos)':'')+' ('+ms.pct+' %)'+(ms.pace>0?' · ritmo semanal de los objetivos de horas: '+r1(ms.pace)+' h':''));
-  m.objs.forEach(x=>{const s=objState(x);o.push('    - '+x.n+' ('+x.start+' al '+x.end+'): '+r1(objDone(x))+' de '+r1(objTarget(x))+(x.mode=='dias'?' días':' h')+(['done','over','wait'].includes(s.k)?'':' · ritmo '+paceTxt(x,objPace(x)))+' · '+s.t)})});return o}
+  m.objs.forEach(x=>{const s=objState(x);o.push('    - '+x.n+' ('+x.start+' al '+x.end+'): '+r1(objDone(x))+' de '+r1(objTarget(x))+(x.mode=='dias'?' días':' h')+(['done','over','wait'].includes(s.k)?'':' · ritmo '+paceTxt(x,objPace(x)))+' · '+s.t+(()=>{const a=blkCount(x.id,w0,add(w0,6)),b=blkCount(x.id,a14,TODAY);return a.n||b.n?' · bloques esta semana: '+a.h+' de '+a.n+' hechos; últimos 14 días: '+b.h+' de '+b.n:''})())})});return o}
 function buildAI(s){const L=aiDates(s.range),bad=s.mode=='bad',g=goals(),o=[];
  o.push('# '+(bad?'Algo no va bien: análisis de mi bitácora':'Análisis de mi bitácora'));
  o.push('Periodo: '+L[0]+' al '+L[L.length-1]+' ('+L.length+' días). Generado el '+TODAY+'.','');
@@ -1081,11 +1134,11 @@ function buildAI(s){const L=aiDates(s.range),bad=s.mode=='bad',g=goals(),o=[];
  const usedIds=new Set(metasList().flatMap(m=>m.objs.map(x=>x.id))),oldG=weekGoals().filter(g2=>!usedIds.has(g2.id)&&L.some(d=>db.wk[d]&&db.wk[d].m&&db.wk[d].m[g2.id]!=null));
  const oCell=(x,r)=>{if(!r)return null;if(x.mode=='dias'){if(r.s&&r.s[x.id]!=null)return +r.s[x.id]==1?'Sí':'No';if(r.m&&r.m[x.id]!=null)return +r.m[x.id]>0?'Sí':'No';return null}
   if(r.o&&r.o[x.id]!=null)return r.o[x.id];return r.m&&r.m[x.id]!=null?r.m[x.id]:null};
- if(days.length){const H=['Fecha','Día','Acostarme','Levantarme','Horas','Calidad','Motivo trasnochada','Alimentación','Perdido (min)','Ánimo','Emociones','Meditación (min)','Cumplimiento %','Lo más importante',...oc.flatMap(({m,x})=>[m.n+' · '+x.n+(x.mode=='dias'?' (Sí/No)':' (min)')].concat(x.ctr?[m.n+' · '+x.n+' – '+oneLine(x.ctr)]:[])),...oldG.map(g2=>'Min '+g2.n+' (antiguo)'),'Cicla (min)','Cicla (km)','A la U'];
+ if(days.length){const H=['Fecha','Día','Acostarme','Levantarme','Levantarme planeado','Dif. levantarme (min)','Acostarme ideal','Dif. acostarme (min)','Horas','Calidad','Motivo trasnochada','Alimentación','Perdido (min)','Ánimo','Emociones','Meditación (min)','Cumplimiento %','Lo más importante',...oc.flatMap(({m,x})=>[m.n+' · '+x.n+(x.mode=='dias'?' (Sí/No)':' (min)')].concat(x.ctr?[m.n+' · '+x.n+' – '+oneLine(x.ctr)]:[])),...oldG.map(g2=>'Min '+g2.n+' (antiguo)'),'Cicla (min)','Cicla (km)','A la U'];
   o.push('| '+H.join(' | ')+' |','|'+H.map(()=>'---').join('|')+'|');
   const WHY={evento:'evento',sinrazon:'sin razón',otro:'otro'},IMPL={si:'Sí',no:'No',na:'N/A'};
   days.forEach(d=>{const sl=db.sleep[d]||{},mo=db.mood[d]||{},p=db.plan[d]||{},hv=val('sleep',d),cu=val('plan',d),wr=db.wk[d],cyr=db.cy[d];
-   const row=[d,wdS(d),sl.bed,sl.wake,hv==null?null:hm(hv),sl.q,lateDay(d)?(WHY[sl.why]||'(sin indicar)'):null,db.food[d]&&db.food[d].score,val('lost',d),mo.score,(mo.emo||[]).concat(mo.other?[mo.other]:[]).join(', '),db.med[d]&&db.med[d].min,cu==null?null:Math.round(cu),IMPL[p.imp],...oc.flatMap(({x})=>[oCell(x,wr)].concat(x.ctr?[wr&&wr.c&&wr.c[x.id]!=null?wr.c[x.id]:null]:[])),...oldG.map(g2=>wr&&wr.m&&wr.m[g2.id]!=null?wr.m[g2.id]:null),cyr?cyr.min:null,cyr?cyr.km:null,cyr?(cyr.uni?'Sí':'No'):null];
+   const sp=sleepPlan(d),row=[d,wdS(d),sl.bed,sl.wake,sp?(sp.any?'cualquiera':sp.pw):null,sp&&sp.wd!=null?sp.wd:null,sp&&sp.bd!=null?sp.idealT:null,sp&&sp.bd!=null?sp.bd:null,hv==null?null:hm(hv),sl.q,lateDay(d)?(WHY[sl.why]||'(sin indicar)'):null,db.food[d]&&db.food[d].score,val('lost',d),mo.score,(mo.emo||[]).concat(mo.other?[mo.other]:[]).join(', '),db.med[d]&&db.med[d].min,cu==null?null:Math.round(cu),IMPL[p.imp],...oc.flatMap(({x})=>[oCell(x,wr)].concat(x.ctr?[wr&&wr.c&&wr.c[x.id]!=null?wr.c[x.id]:null]:[])),...oldG.map(g2=>wr&&wr.m&&wr.m[g2.id]!=null?wr.m[g2.id]:null),cyr?cyr.min:null,cyr?cyr.km:null,cyr?(cyr.uni?'Sí':'No'):null];
    o.push('| '+row.map(cellT).join(' | ')+' |')})}
  else o.push('(Sin registros en el periodo.)');
  /* notas */
@@ -1120,6 +1173,260 @@ function aiCopy(){const t=st.ai.text,ok=()=>{const m=$('#aimsg');if(m)m.textCont
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old()}
 function aiDl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([st.ai.text],{type:'text/markdown'}));a.download='bitacora-ia-'+TODAY+'.md';a.click()}
 
+/* =====================================================================
+   HORA DE LEVANTARME POR SEMANA — cfg_wake = {cap:'21:30', weeks:{ 'lunes AAAA-MM-DD':{ w:{'0'..'6':'HH:MM'|'any'}, cap:{'0'..'6':'HH:MM'}, rep:1 } }}
+   Claves de día: 0 = domingo … 6 = sábado (como wdOf).
+   ===================================================================== */
+const okT=s=>typeof s=='string'&&/^\d{1,2}:\d{2}$/.test(s);
+const wakeCfg=()=>{const c=db.cfg&&db.cfg.wake;return c&&typeof c=='object'?c:{}};
+const capGen=()=>{const c=wakeCfg().cap;return okT(c)?c:'21:30'};
+/* hora de inicio del bloque de levantarme de un plan ya guardado (con bandera wake, o por título en planes viejos) */
+function planWakeT(d){const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return null;
+ const bl=sortB(p.blocks);let b=bl.find(x=>x.wake);if(!b&&!bl.some(x=>x.wake))b=bl.find(x=>/levantar/i.test(x.t));return b?b.s:null}
+function wakeInfo(d){const wd=wdOf(d),W=wakeCfg().weeks||{},m=mon(d),own=W[m];let v=null,src='def',ent=null;
+ if(own&&own.w&&own.w[wd]!=null){v=own.w[wd];src=own.rep?'rep':'cfg';ent=own}
+ if(v==null){const t=planWakeT(d);if(t){v=t;src='plan';ent=own||null}}
+ if(v==null){const ks=Object.keys(W).filter(k=>k<m&&W[k]&&W[k].w&&W[k].w[wd]!=null).sort();if(ks.length){ent=W[ks[ks.length-1]];v=ent.w[wd];src='rep'}}
+ if(v==null){v=HORARIOS.despertar[wd]||'06:00';ent=own||null}
+ const any=v=='any',cd=ent&&ent.cap&&ent.cap[wd];
+ return{any,t:any?'07:00':v,cap:okT(cd)?cd:capGen(),src}}
+const wakeFor=d=>wakeInfo(d).t; // siempre 'HH:MM' (en días a cualquier hora, 07:00)
+function idealBedFor(d){const w=wakeInfo(d);return w.any?tm(w.cap):((tm(w.t)-Math.round(metaS()*60))%1440+1440)%1440} // noche que termina el día d
+const idealBed=d=>idealBedFor(add(d,1)); // noche que empieza el día d
+const pwNow=d=>{const w=wakeInfo(d);return w.any?'any':w.t};
+function bedLine(d){const n=add(d,1),w=wakeInfo(n);
+ return w.any?'Sin hora fija: acuéstate antes de las '+ft(tm(w.cap))+'.':'Mañana te levantas a las '+ft(tm(w.t))+': para dormir '+dur(Math.round(metaS()*60))+', acuéstate a las '+ft(idealBed(d))+'.'}
+function dayStart(d){let s=Math.min(tm(HORARIOS.inicioDia),tm(wakeInfo(d).t));const p=db.plan[d];
+ if(p&&Array.isArray(p.blocks))sortB(p.blocks).forEach(b=>{const x=tm(b.s);if(x<s)s=x});return s}
+
+function wakeSaveCfg(c){db.cfg.wake=c;persist();window.cloud&&cloud.save('cfg','wake',c)}
+function wakeWeekEntry(m){const o=(wakeCfg().weeks||{})[m],e={w:{...((o&&o.w)||{})},cap:{...((o&&o.cap)||{})}};if(o&&o.rep)e.rep=1;
+ weekDays(m).forEach(d=>{const k=wdOf(d);if(e.w[k]==null){const wi=wakeInfo(d);e.w[k]=wi.any?'any':wi.t;if(wi.any&&e.cap[k]==null)e.cap[k]=wi.cap}});return e}
+function wakeStore(m,e){const c=JSON.parse(JSON.stringify(wakeCfg()));c.weeks=c.weeks||{};c.weeks[m]=e;wakeSaveCfg(c)}
+/* corre el bloque de levantarme y los bloques pendientes ligados (rel) de un plan ya guardado; los hechos no se tocan */
+function wakePlanAdjust(d,nT,oldS,moveWake){const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return;
+ const bl=sortB(p.blocks),flag=bl.some(b=>b.wake||b.rel);let wb=bl.find(b=>b.wake);if(!wb&&!flag)wb=bl.find(b=>/levantar/i.test(b.t));if(!wb)return;
+ const delta=tm(nT)-tm(oldS||wb.s);if(!delta&&!(moveWake&&wb.s!=nT))return;
+ if(moveWake)wb.s=nT;
+ if(delta&&flag)bl.forEach(b=>{if(b.rel&&b!==wb&&b.st!='hecho')b.s=hh(tm(b.s)+delta)});
+ savePlan(d)}
+function planWakeStart(d){const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return null;const bl=sortB(p.blocks),flag=bl.some(b=>b.wake||b.rel);let wb=bl.find(b=>b.wake);if(!wb&&!flag)wb=bl.find(b=>/levantar/i.test(b.t));return wb?wb.s:null}
+/* cambia la hora de levantarme de un día (val = 'HH:MM' o 'any') */
+function setWake(d,val,opt){opt=opt||{};const old=wakeInfo(d),m=mon(d),k=wdOf(d),oldS=planWakeStart(d)||old.t;
+ const e=wakeWeekEntry(m);e.w[k]=val;delete e.rep;if(val=='any'&&e.cap[k]==null)e.cap[k]=old.cap;
+ wakeStore(m,e);if(val!='any')wakePlanAdjust(d,val,oldS,true);if(!opt.quiet)render()}
+function setCap(d,val){const m=mon(d),k=wdOf(d),e=wakeWeekEntry(m);e.cap[k]=val;delete e.rep;wakeStore(m,e);render()}
+/* el inicio del bloque wake:1 del calendario cambió: actualiza cfg_wake (si el día no es "a cualquier hora") y corre los rel pendientes */
+function wakeFromBlock(d,oldS,newS){if(wakeInfo(d).any)return;const m=mon(d),e=wakeWeekEntry(m);e.w[wdOf(d)]=newS;delete e.rep;wakeStore(m,e);wakePlanAdjust(d,newS,oldS,false)}
+function wakeRepNote(m){const W=wakeCfg().weeks||{},e=W[m];if(e&&e.w&&!e.rep)return false;return Object.keys(W).some(k=>k<m&&W[k]&&W[k].w)}
+function wakeCapSet(v){if(!okT(v))return render();const c=JSON.parse(JSON.stringify(wakeCfg()));c.cap=v.length==4?'0'+v:v;wakeSaveCfg(c);render()}
+const wdShort=d=>P(d).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+
+/* ---- Panel compartido "Hora de levantarme" (Cierre del domingo, Calendario y asistente) ---- */
+function wakePanel(m){const days=weekDays(m);
+ let h='<div class="wkp">';
+ if(wakeRepNote(m))h+='<p class="al" style="margin:0 0 6px">Esta semana repite la hora de la semana pasada.</p>';
+ days.forEach(d=>{const w=wakeInfo(d),k=wdOf(d);
+  h+=`<div class="wkr"><span class="wkd">${esc(wdShort(d))}</span><input type="time" aria-label="${w.any?'Hora tope para acostarte la noche anterior, ':'Hora de levantarme, '}${esc(wdShort(d))}" value="${w.any?w.cap:w.t}" onchange="wpSet('${m}',${k},this.value)"><button type="button" class="chp${w.any?' on':''}" onclick="wpAny('${m}',${k})">A cualquier hora</button></div>`+(w.any?'<div class="mu wkn">Hora tope para acostarte la noche anterior</div>':'')});
+ return h+`<div class="chips"><button type="button" class="btn" onclick="wpSame('${m}')">Igual todos los días</button><button type="button" class="btn" onclick="wpPrev('${m}')">Igual que la semana pasada</button></div></div>`}
+const wpDate=(m,k)=>add(m,(k+6)%7);
+function wpSet(m,k,v){if(!okT(v))return render();v=v.length==4?'0'+v:v;(st.wpFirst=st.wpFirst||{});if(st.wpFirst[m]==null)st.wpFirst[m]=k;
+ const d=wpDate(m,k);if(wakeInfo(d).any)setCap(d,v);else setWake(d,v)}
+function wpAny(m,k){const d=wpDate(m,k),w=wakeInfo(d);(st.wpFirst=st.wpFirst||{});if(st.wpFirst[m]==null)st.wpFirst[m]=k;
+ if(w.any)setWake(d,HORARIOS.despertar[k]||'06:00');else setWake(d,'any')}
+function wpSame(m){const k0=st.wpFirst&&st.wpFirst[m]!=null?st.wpFirst[m]:1,w0=wakeInfo(wpDate(m,k0));
+ weekDays(m).forEach(d=>{if(w0.any){setWake(d,'any',{quiet:1});const e=wakeWeekEntry(m);e.cap[wdOf(d)]=w0.cap;wakeStore(m,e)}else setWake(d,w0.t,{quiet:1})});render()}
+function wpPrev(m){const pm=add(m,-7),e={w:{},cap:{},rep:1},olds={};
+ weekDays(m).forEach(d=>{olds[d]=planWakeStart(d)||wakeInfo(d).t});
+ weekDays(pm).forEach(pd=>{const w=wakeInfo(pd),k=wdOf(pd);e.w[k]=w.any?'any':w.t;if(w.any)e.cap[k]=w.cap});
+ wakeStore(m,e);weekDays(m).forEach(d=>{const w=e.w[wdOf(d)];if(w!='any')wakePlanAdjust(d,w,olds[d],true)});render()}
+/* Si un domingo no llené la próxima semana, hereda la anterior marcada con rep:1 */
+function wakeEnsureNext(d){if(wdOf(d)!=0)return;const nm=add(d,1),W=wakeCfg().weeks||{};if(W[nm])return;if(!wakeRepNote(nm))return;
+ const e=wakeWeekEntry(nm);e.rep=1;wakeStore(nm,e)}
+
+/* ---- Línea "Levantarme" en la tarjeta del día del Calendario ---- */
+function wakeLine(d){const w=wakeInfo(d),ed=st.wkEd==d;
+ let h=`<div class="wkl"><span>Levantarme: <b>${w.any?'a cualquier hora (tope '+ft(tm(w.cap))+')':ft(tm(w.t))}</b></span><span class="chips" style="margin:0"><button type="button" class="btn sm" onclick="wkEdToggle('${d}')" aria-label="Editar hora de levantarme">${ed?'Listo':'Editar'}</button><button type="button" class="btn sm" onclick="pwOpen()">Planear semana</button></span></div>`;
+ if(wakeRepNote(mon(d))&&w.src!='cfg')h+='<p class="al" style="margin:6px 0 0">Esta semana repite la hora de la semana pasada.</p>';
+ if(ed)h+=`<div class="row"><label>${w.any?'Hora tope para acostarte la noche anterior':'Hora de levantarme'}<input type="time" value="${w.any?w.cap:w.t}" onchange="wkLineSet('${d}',this.value)"></label></div><div class="chips"><button type="button" class="chp${w.any?' on':''}" onclick="wkLineAny('${d}')">A cualquier hora</button></div>`;
+ return h}
+function wkEdToggle(d){st.wkEd=st.wkEd==d?null:d;render()}
+function wkLineSet(d,v){if(!okT(v))return render();v=v.length==4?'0'+v:v;if(wakeInfo(d).any)setCap(d,v);else setWake(d,v)}
+function wkLineAny(d){const w=wakeInfo(d);if(w.any)setWake(d,HORARIOS.despertar[wdOf(d)]||'06:00');else setWake(d,'any')}
+
+/* =====================================================================
+   CONTADOR DE SUEÑO: tarjeta fija arriba; solo cambia texto cada 30 s (sin render)
+   ===================================================================== */
+function sbCalc(now){const dT=iso(now),mk=(d,t)=>{const x=P(d),a=t.split(':');x.setHours(+a[0],+a[1],0,0);return x};
+ const refT=d=>{const w=wakeInfo(d);return w.any?mk(d,'10:00'):mk(d,w.t)};
+ let D=dT;if(now>=refT(dT))D=add(dT,1);
+ const w=wakeInfo(D),wakeDT=refT(D),meta=Math.round(metaS()*60);let bedDT;
+ if(w.any){const c=tm(w.cap);bedDT=c<720?mk(D,hh(c)):mk(add(D,-1),hh(c))}else bedDT=new Date(mk(D,w.t).getTime()-meta*60000);
+ const start=new Date(bedDT.getTime()-goals().sbMin*60000);
+ return{D,w,wakeDT,bedDT,start,show:now>=start&&now<wakeDT}}
+const sbHTML=()=>`<div class="card bk" id="sbc" hidden><div class="sbt"><div id="sb1"></div><div id="sb2"></div></div><button type="button" class="btn" onclick="sbHide()" aria-label="Ocultar esta noche">✕</button></div>`;
+function sbTick(now){now=now||new Date();const el=document.getElementById('sbc');if(!el)return;
+ let r;try{r=sbCalc(now)}catch(e){el.hidden=true;return}
+ let hid=false;try{hid=localStorage.getItem('bit_sbx')===r.D}catch(e){}
+ if(!r.show||hid){el.hidden=true;return}
+ const l1=document.getElementById('sb1'),l2=document.getElementById('sb2'),toBed=Math.round((r.bedDT-now)/60000),toWake=Math.round((r.wakeDT-now)/60000);
+ el.hidden=false;
+ if(r.w.any){l1.hidden=true;l1.textContent='';
+  l2.textContent=(r.D==iso(now)?'Hoy':'Mañana')+' sin hora fija. Hora tope para acostarte: '+ft(tm(r.w.cap))+(toBed>=0?' (te quedan '+dur(toBed)+')':' (ya pasó por '+dur(-toBed)+')');l2.className=toBed<0?'bad':''}
+ else{l1.hidden=false;l1.textContent='Si te acuestas ahora, dormirías '+dur(Math.max(0,toWake));
+  if(toBed>=0){l2.textContent='Te quedan '+dur(toBed)+' para acostarte y cumplir tu meta de '+dur(Math.round(metaS()*60));l2.className=''}
+  else{l2.textContent='Ya no alcanzas la meta: si te acuestas ahora te faltarán '+dur(-toBed);l2.className='bad'}}}
+function sbHide(){try{localStorage.setItem('bit_sbx',sbCalc(new Date()).D)}catch(e){}const el=document.getElementById('sbc');if(el)el.hidden=true}
+
+/* ---- Hora planeada contra hora real ---- */
+function sleepPlan(d){const e=db.sleep[d];if(!e)return null;const wi=wakeInfo(d),pw=e.pw!=null?e.pw:(wi.any?'any':wi.t),any=pw=='any';
+ const ideal=any?tm(wi.cap):((tm(pw)-Math.round(metaS()*60))%1440+1440)%1440,nm=x=>{x=((x%1440)+1440)%1440;return x>720?x-1440:x};
+ return{pw,any,idealT:hh(ideal),wd:e.wake&&!any?nm(tm(e.wake)-tm(pw)):null,bd:e.bed?nm(tm(e.bed)-ideal):null}}
+
+/* =====================================================================
+   BLOQUES DE OBJETIVOS: ritmo semanal único, generación, sincronía con el formulario y el objetivo
+   Campos opcionales de los bloques: wake, rel, bed, oid, gen, dm ({id,t,s,d,c,n,st,...})
+   ===================================================================== */
+function objById(id){for(const m of metasList())for(const o of m.objs)if(o.id==id)return{m,o};return null}
+const blocksSum=(d,oid)=>{const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return 0;return p.blocks.reduce((a,b)=>a+(b.oid==oid&&!b.dm&&b.st=='hecho'&&!b.auto?(+b.d||0):0),0)};
+const blkCol=b=>{if(b.oid){const x=objById(b.oid);if(x)return objCol(x.o)}return catOf(b.c).col};
+/* días de la semana m dentro del rango del objetivo, contando desde hoy */
+function objDaysIn(o,m){const a=o.start>TODAY?o.start:TODAY;return weekDays(m).filter(d=>d>=a&&d<=o.end)}
+/* UNA sola función: lo que toca esa semana = lo que falta × días de la semana dentro del rango ÷ días que quedan en total (horas o días) */
+function objWeekPlan(o,m){const a=o.start>TODAY?o.start:TODAY;if(o.done||o.end<a)return 0;
+ const tot=dd(a,o.end)+1,dw=objDaysIn(o,m).length;if(!dw)return 0;const x=Math.max(0,objTarget(o)-objDone(o))*dw/tot;return o.mode=='dias'?Math.min(x,dw):x}
+/* cuota de la semana = lo ya hecho en ella + lo que falta por planear (así el número no se encoge mientras trabajas) */
+function objWeekTotal(o,m){const a=o.start>m?o.start:m;return objUnits(o,objDoneBetween(o,a,add(m,6)))+objWeekPlan(o,m)}
+function blkCount(oid,a,b){let n=0,h=0;for(const d in db.plan){if(d<a||d>b||!okD(d))continue;const p=db.plan[d];if(!p||!Array.isArray(p.blocks))continue;p.blocks.forEach(x=>{if(x.oid==oid){n++;if(x.st=='hecho')h++}})}return{n,h}}
+
+/* ---- Generación (solo calcula; nada se escribe hasta confirmar en el asistente) ---- */
+function dayWin(d){const w=wakeInfo(d);let s=tm(w.t),e=tm(HORARIOS.finDia);const ib=idealBed(d);if(ib>s&&ib<e)e=ib;
+ if(d==TODAY){const n=new Date(),now=Math.ceil((n.getHours()*60+n.getMinutes())/5)*5;if(now>s)s=now}return{s,e}}
+function slotFor(d,len,at,sim){const W=dayWin(d),occ=sim[d].filter(b=>!b.dm).map(b=>({a:tm(b.s),b:tm(b.s)+b.d}));
+ const from=c0=>{let c=Math.ceil(Math.max(W.s,c0)/5)*5;while(c+len<=W.e){const x=occ.find(o=>c<o.b+15&&c+len>o.a-15);if(!x)return c;c=Math.ceil((x.b+15)/5)*5}return null};
+ let r=okT(at)?from(tm(at)):null;if(r==null)r=from(W.s);return r}
+function genWeek(m){
+ const objs=[];metasList().forEach(mm=>{if(mm.arch)return;mm.objs.forEach(o=>{if(!o.done&&o.end>=TODAY&&o.start<=add(m,6))objs.push(o)})});
+ objs.sort((a,b)=>a.end<b.end?-1:a.end>b.end?1:a.n.localeCompare(b.n));
+ const days=weekDays(m).filter(d=>d>=TODAY),sim={},gm={},rm=[],items=[],warn=[];let key=0;
+ days.forEach(d=>{const p=db.plan[d],bl=p&&Array.isArray(p.blocks)?p.blocks:getPlan(d).blocks,keep=[];
+  bl.forEach(b=>{const pend=b.st=='pendiente'||b.st=='movido';if(b.gen&&b.oid&&pend){if(p)rm.push({d,id:b.id})}else keep.push({s:b.s,d:b.dm?0:b.d,dm:b.dm,gen:b.gen,oid:b.oid,st:b.st})});
+  sim[d]=keep;gm[d]=keep.filter(b=>b.gen&&!b.dm).reduce((a,b)=>a+b.d,0)});
+ objs.forEach((o,oi)=>{
+  const dl=objDaysIn(o,m).filter(d=>!(o.days&&o.days.length)||o.days.includes(wdOf(d)));if(!dl.length)return;
+  if(o.mode=='dias'){const free=dl.filter(d=>!sim[d].some(b=>b.oid==o.id&&b.dm)),have=dl.length-free.length,n=Math.max(0,Math.min(dl.length,Math.round(objWeekPlan(o,m)))-have);
+   const pick=[];for(let i=0;i<n&&i<free.length;i++)pick.push(free[Math.min(free.length-1,Math.floor((i+0.5)*free.length/n))]);
+   [...new Set(pick)].forEach(d=>{sim[d].push({dm:1,oid:o.id,gen:1,st:'pendiente',s:'00:00',d:0});items.push({k:++key,d,oid:o.id,dm:1,t:o.n})});return}
+  let need=Math.round(objWeekPlan(o,m)*60/5)*5;
+  days.forEach(d=>{need-=sim[d].filter(b=>b.oid==o.id&&!b.dm&&b.st!='hecho').reduce((a,b)=>a+b.d,0)});
+  if(need<10)return;
+  const blk=Math.max(15,Math.round(+o.blk||goals().blkMin)),n=Math.floor(need/blk),rest=need-n*blk,sizes=Array(n).fill(blk);
+  if(rest>=15)sizes.push(rest);else if(rest>0){if(sizes.length)sizes[sizes.length-1]+=rest;else sizes.push(Math.max(15,rest))}
+  sizes.forEach((len,i)=>{let ok=false;
+   for(let j=0;j<dl.length&&!ok;j++){const d=dl[(oi+i+j)%dl.length];if(gm[d]+len>180)continue;const c=slotFor(d,len,o.at,sim);if(c==null)continue;
+    sim[d].push({s:hh(c),d:len,oid:o.id,gen:1,st:'pendiente'});gm[d]+=len;items.push({k:++key,d,s:hh(c),len,oid:o.id,t:o.n});ok=true}
+   if(!ok)warn.push(o.n+': no cupo un bloque de '+dur(len)+' esta semana')})});
+ return{items,rm,warn}}
+
+/* ---- Asistente "Planear semana" (3 pasos) ---- */
+const pwMonDefault=()=>wdOf(TODAY)==0?add(mon(TODAY),7):mon(TODAY);
+function pwOpen(m){st.pw={step:1,mon:m||pwMonDefault(),items:[],rm:[],warn:[]};render();const e=document.getElementById('pwz');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})}
+function pwRegen(){st.pw={step:3,mon:mon(TODAY),items:[],rm:[],warn:[]};pwGen();render();const e=document.getElementById('pwz');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})}
+function pwClose(){st.pw=null;render()}
+function pwGen(){Object.assign(st.pw,genWeek(st.pw.mon))}
+function pwWeek(m){st.pw.mon=m;st.pw.items=[];st.pw.rm=[];st.pw.warn=[];if(st.pw.step==3)pwGen();render()}
+function pwGo(n){if(n==3)pwGen();st.pw.step=n;render()}
+function pwSet(k,f,v){const it=st.pw.items.find(x=>x.k==k);if(!it)return;
+ if(f=='s'){if(okT(v))it.s=v.length==4?'0'+v:v}else if(f=='len'){const n=Math.round(+v);if(n>=5&&n<=720)it.len=n}else if(f=='d'){if(okD(v))it.d=v}
+ render()}
+function pwDel(k){st.pw.items=st.pw.items.filter(x=>x.k!=k);render()}
+function pwConfirm(){const w=st.pw;if(!w)return;const touched=new Set();
+ w.rm.forEach(({d,id})=>{const p=db.plan[d];if(p&&Array.isArray(p.blocks)){p.blocks=p.blocks.filter(b=>b.id!=id);delete p.cum;touched.add(d)}});
+ w.items.forEach(it=>{const ob=objById(it.oid),o=ob&&ob.o,p=ensurePlan(it.d);
+  const b={id:mkId(),t:it.t,s:it.dm?'00:00':it.s,d:it.dm?0:it.len,c:(o&&o.cat)||'otro',n:'',st:'pendiente',oid:it.oid,gen:1};if(it.dm)b.dm=1;
+  p.blocks.push(b);delete p.cum;touched.add(it.d)});
+ touched.forEach(d=>savePlan(d));
+ const n=w.items.length;st.pw=null;st.flash=n?'Se crearon '+n+(n==1?' bloque':' bloques')+' ✓':'No había bloques por crear';render()}
+function pwItemsHTML(){const w=st.pw,days=weekDays(w.mon).filter(d=>d>=TODAY);let h='';
+ if(w.rm.length)h+=`<p class="mu">Al confirmar se reemplazan ${w.rm.length} bloque(s) generados que seguían pendientes. Los hechos y los que creaste tú no se tocan.</p>`;
+ w.warn.forEach(x=>h+=`<p class="al">⚠ ${esc(x)}</p>`);
+ if(!w.items.length)h+='<p class="mu">No hay bloques nuevos para esta semana: no hay objetivos activos en esas fechas o ya están planeados.</p>';
+ days.forEach(d=>{const its=w.items.filter(x=>x.d==d).sort((a,b)=>(a.s||'').localeCompare(b.s||''));if(!its.length)return;
+  h+=`<h4 class="wh">${esc(dayName(d))} ${fs(d)}</h4>`+its.map(x=>{const ob=objById(x.oid),c=ob?objCol(ob.o):'#7d8a97';
+   return`<div class="pwi" style="--oc:${c}"><span class="pwn"><i class="dotc" style="background:${c}"></i>${esc(x.t)}</span>`+(x.dm?'<span class="mu">Marca de día (Sí/No)</span>':`<input type="time" aria-label="Hora" value="${x.s}" onchange="pwSet(${x.k},'s',this.value)"><input type="number" inputmode="numeric" min="5" step="5" aria-label="Minutos" value="${x.len}" onchange="pwSet(${x.k},'len',this.value)"><span class="mu">min</span>`)
+    +`<select aria-label="Mover a otro día" onchange="pwSet(${x.k},'d',this.value)">${days.map(y=>`<option value="${y}"${y==x.d?' selected':''}>${esc(wdShort(y))}</option>`).join('')}</select><button type="button" class="btn sm" onclick="pwDel(${x.k})" aria-label="Quitar este bloque">✕</button></div>`}).join('')});
+ return h}
+function wizardHTML(){const w=st.pw;if(!w)return'';
+ let h=`<div class="card" id="pwz" style="border-top:4px solid var(--ac)"><div class="dh2"><h3 style="margin:0">Planear semana · paso ${w.step} de 3</h3><button type="button" class="btn sm" onclick="pwClose()">Cancelar</button></div>`;
+ h+=`<div class="chips"><button type="button" class="chp${w.mon==mon(TODAY)?' on':''}" onclick="pwWeek('${mon(TODAY)}')">Esta semana</button><button type="button" class="chp${w.mon!=mon(TODAY)?' on':''}" onclick="pwWeek('${add(mon(TODAY),7)}')">Próxima semana</button></div><p class="mu" style="margin:4px 0 0">Semana del ${fs(w.mon)} al ${fs(add(w.mon,6))}</p>`;
+ if(w.step==1)h+='<h4 class="wh">1. Hora de levantarme</h4>'+wakePanel(w.mon);
+ else if(w.step==2)h+='<h4 class="wh">2. La semana que termina</h4>'+weekCard(add(w.mon,-1),false,'La semana anterior');
+ else h+='<h4 class="wh">3. Bloques para la semana</h4>'+pwItemsHTML()+'<div class="chips"><button type="button" class="btn" onclick="pwGen();render()">Regenerar lo pendiente</button></div>';
+ h+=`<div class="acts">${w.step>1?`<button type="button" class="btn" onclick="pwGo(${w.step-1})">Atrás</button>`:''}${w.step<3?`<button type="button" class="btn pri" onclick="pwGo(${w.step+1})">Siguiente</button>`:'<button type="button" class="btn pri" onclick="pwConfirm()">Confirmar y crear bloques</button>'}</div></div>`;
+ return h}
+
+/* ---- Sincronía bloque ↔ objetivo ---- */
+function syncOne(d,oid,bef){const ob=objById(oid);if(!ob)return;const o=ob.o,p=db.plan[d],bl=(p&&p.blocks)||[],wo=db.wk[d]||{},e={...wo};
+ if(o.mode=='dias'){const dm=bl.filter(b=>b.oid==oid&&b.dm);if(!dm.length)return;
+  let v=null;if(dm.some(b=>b.st=='hecho'))v=1;else if(dm.some(b=>b.st=='nohecho'))v=0;if(v==null)return;
+  if(e.s&&e.s[oid]===v)return;e.s={...(e.s||{}),[oid]:v}}
+ else{const cur=+((wo.o&&wo.o[oid])||0),nv=Math.max(0,cur-bef)+blocksSum(d,oid);if(nv===cur)return;e.o={...(wo.o||{}),[oid]:nv}}
+ db.wk[d]=e;window.cloud&&cloud.save('wk',d,e);persist()}
+/* ejecuta un cambio de bloques y recalcula cada objetivo afectado: extra manual (lo del formulario que no viene de bloques) + bloques hechos */
+function withSync(d,fn){const p0=db.plan[d],bef={};if(p0&&Array.isArray(p0.blocks))p0.blocks.forEach(b=>{if(b.oid&&!(b.oid in bef))bef[b.oid]=blocksSum(d,b.oid)});
+ fn();const ids=new Set(Object.keys(bef)),p=db.plan[d];if(p&&Array.isArray(p.blocks))p.blocks.forEach(b=>{if(b.oid)ids.add(b.oid)});ids.forEach(id=>syncOne(d,id,bef[id]||0))}
+/* formulario → calendario: rellena en orden los bloques pendientes del objetivo con los minutos escritos */
+function objReconcile(d,list){const p=db.plan[d];if(!p||!Array.isArray(p.blocks))return;let ch=false;
+ list.forEach(({o})=>{
+  if(o.mode=='dias'){const v=db.wk[d]&&db.wk[d].s&&db.wk[d].s[o.id];if(v===1)p.blocks.forEach(b=>{if(b.oid==o.id&&b.dm&&b.st!='hecho'){b.st='hecho';ch=true}});return}
+  const v=Math.round(+((db.wk[d]&&db.wk[d].o&&db.wk[d].o[o.id])||0));if(!(v>0))return;
+  let rem=v-blocksSum(d,o.id);if(rem<=0)return;
+  const mine=sortB(p.blocks).filter(b=>b.oid==o.id);if(!mine.length)return;
+  for(const b of mine){if(rem<=0)break;if(b.st=='hecho'||b.dm)continue;if(rem>=b.d)rem-=b.d;else{b.d=rem;rem=0}b.st='hecho';delete b.auto;ch=true}
+  if(rem>0){const dn=mine.filter(b=>b.st=='hecho'&&!b.auto&&!b.dm).pop();
+   if(dn)dn.d+=rem;else{const g=gaps(p.blocks,d).find(x=>x.len>=rem),end=sortB(p.blocks).reduce((a,b)=>Math.max(a,tm(b.s)+b.d),dayStart(d));
+    p.blocks.push({id:mkId(),t:o.n+' (extra)',s:hh(g?g.s:Math.min(end,1440-rem)),d:rem,c:o.cat||'otro',n:'',st:'hecho',oid:o.id});}
+   ch=true}});
+ if(ch){delete p.cum;savePlan(d)}}
+function hice(id,n){const p=ensurePlan(st.pd),b=p.blocks.find(x=>x.id==id);if(!b)return;
+ withSync(st.pd,()=>{if(n!='all')b.d=Math.max(1,Math.round(+n));b.st='hecho';delete b.auto;delete p.cum});savePlan(st.pd);render()}
+function dmSet(id,s){const p=ensurePlan(st.pd),b=p.blocks.find(x=>x.id==id);if(!b)return;withSync(st.pd,()=>{b.st=s;delete p.cum});savePlan(st.pd);render()}
+function dmStrip(d,p){const dm=(p.blocks||[]).filter(b=>b.dm);if(!dm.length)return'';
+ return dm.map(b=>{const ob=objById(b.oid),c=ob?objCol(ob.o):'#7d8a97';
+  return`<div class="dmb" style="--oc:${c}"><span>${d==TODAY?'Hoy':'Ese día'}: <b>${esc(b.t)}</b></span><span class="chips" style="margin:0"><button type="button" class="btn sm${b.st=='hecho'?' pri':''}" onclick="dmSet('${b.id}','hecho')">✓ Sí</button><button type="button" class="btn sm${b.st=='nohecho'?' pri':''}" onclick="dmSet('${b.id}','nohecho')">No</button></span></div>`}).join('')}
+
+/* ---- Plantilla base y plantillas guardadas ---- */
+function tplBlocks(d){const wd=wdOf(d),o=db.cfg.tpl&&db.cfg.tpl.days&&db.cfg.tpl.days[wd],w=wakeInfo(d),wt=tm(w.t),ib=idealBed(d);
+ const bs=Math.min(ib>=tm(HORARIOS.inicioDia)+120?ib:1425,1424),flagKeys=['wake','rel','bed'];let src;
+ if(o&&Array.isArray(o)){const wb=o.find(b=>b.wake),delta=wt-(wb?tm(wb.s):360);
+  src=o.map(b=>{const x={...b};if(b.wake||b.rel)x.s=hh(tm(b.s)+delta);if(b.bed)x.s=hh(bs);if(b.wake&&w.any&&!/cualquier/i.test(x.t))x.t=x.t+' (a cualquier hora)';return x})}
+ else{const delta=wt-360;
+  src=_VAC.map(([t,s,m,c,f])=>{f=f||{};const x={t,s,d:m,c};if(f.wake)x.wake=1;if(f.rel)x.rel=1;if(f.bed)x.bed=1;
+   if(f.wake||f.rel)x.s=hh(tm(s)+delta);
+   if(f.bed)x.s=hh(bs);
+   if(f.endBed)x.s=hh(bs-m);
+   if(f.wake&&w.any)x.t='Levantarme (a cualquier hora)';return x})}
+ return src.map((b,i)=>{const x={id:'t'+i,t:b.t,s:b.s,d:b.d,c:b.c,n:b.n||'',st:'pendiente'};flagKeys.forEach(k=>{if(b[k])x[k]=1});return x})}
+
+/* ---- Calendario mensual ---- */
+function mcLines(d,p){const L=[];if(!p||!Array.isArray(p.blocks))return L;const seen={},wr=db.wk[d];
+ p.blocks.forEach(b=>{if(!b.oid||seen[b.oid])return;const ob=objById(b.oid);if(!ob)return;seen[b.oid]=1;const o=ob.o;
+  const done=o.mode=='dias'?!!((wr&&wr.s&&+wr.s[o.id]==1)||p.blocks.some(x=>x.oid==o.id&&x.dm&&x.st=='hecho')):!!((wr&&wr.o&&+wr.o[o.id]>0)||blocksSum(d,o.id)>0);
+  L.push({c:objCol(o),s:done?'full':(d<TODAY?'out':'nrm')})});return L}
+function mcNav(n){const ym=st.cm||st.pd.slice(0,7),a=ym.split('-');st.cm=iso(new Date(+a[0],+a[1]-1+n,1)).slice(0,7);render()}
+function mcGo(d){st.pd=d;st.cm=d.slice(0,7);st.open=null;render()}
+function monthCard(){const ym=st.cm||st.pd.slice(0,7),first=ym+'-01',fd=P(first),dim=new Date(fd.getFullYear(),fd.getMonth()+1,0).getDate(),lead=fd.getDay(),rows=Math.ceil((lead+dim)/7),g0=add(first,-lead),last=ym+'-'+pad(dim);
+ const act=[];metasList().forEach(m=>{if(m.arch)return;m.objs.forEach(o=>{if(!o.done)act.push(o)})});
+ let h=`<details class="card"${st.cmOpen===false?'':' open'} ontoggle="st.cmOpen=this.open"><summary class="msum">Calendario del mes</summary>`;
+ h+=`<div class="nav"><button type="button" class="btn" aria-label="Mes anterior" onclick="mcNav(-1)">‹</button><strong style="text-transform:capitalize">${fd.toLocaleDateString('es',{month:'long',year:'numeric'})}</strong><button type="button" class="btn" aria-label="Mes siguiente" onclick="mcNav(1)">›</button></div>`;
+ h+='<div class="mg mh">'+['DO','LU','MA','MI','JU','VI','SA'].map(x=>`<span>${x}</span>`).join('')+'</div><div class="mg">';
+ for(let i=0;i<rows*7;i++){const d=add(g0,i),p=db.plan[d],L=mcLines(d,p);
+  const bands=!p&&d>=TODAY?act.filter(o=>o.start<=d&&d<=o.end&&(!(o.days&&o.days.length)||o.days.includes(wdOf(d)))).slice(0,3).map(objCol):[];
+  h+=`<button type="button" class="mc${d.slice(0,7)!=ym?' o':''}${d==TODAY?' t':''}${d==st.pd?' s':''}" onclick="mcGo('${d}')" aria-label="${esc(dateLbl(d))}"><span class="dn">${+d.slice(8)}</span>${L.slice(0,4).map(l=>`<i class="ml ${l.s}" style="--lc:${l.c}"></i>`).join('')}${L.length>4?`<small class="mp">+${L.length-4}</small>`:''}${bands.length?`<i class="mband" style="background:linear-gradient(90deg,${bands.map(c=>c).join(',')})"></i>`:''}</button>`}
+ h+='</div>';const lg=act.filter(o=>o.start<=last&&o.end>=first);
+ if(lg.length)h+='<div style="margin-top:8px">'+lg.map(o=>`<span class="lg"><i style="background:${objCol(o)}"></i>${esc(o.n)}</span>`).join('')+'</div>';
+ return h+'</details>'}
+
 /* ---------- Modo oscuro / claro ---------- */
 function themeNow(){const r=document.documentElement;return r.dataset.theme||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
 function themeLbl(){const b=$('#th');if(b)b.textContent=themeNow()=='dark'?'☀ Claro':'☾ Oscuro'}
@@ -1130,6 +1437,7 @@ function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(ne
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);SECS.forEach(s=>{db[s]={...db[s],...(d[s]||{})}});persist();st.cf=null;st.mf=null;render();window.cloud&&cloud.push()}catch(e){alert('El archivo no es válido.')}};r.readAsText(f)}
 function onSync(){if(st.cf&&!st.cf.dirty)st.cf=null;if(st.mf&&!st.mf.dirty)st.mf=null}
 themeLbl();
+setInterval(()=>sbTick(),30000);
 render();
 </script>
 <script type="module">
